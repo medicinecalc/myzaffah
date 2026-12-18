@@ -1,3 +1,4 @@
+import { backIcon, isRTL, t, writingDirection } from '../../lib/i18n';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -29,10 +30,10 @@ export default function Chat() {
   const [warning, setWarning] = useState(false);
   const list = useRef<FlatList<ChatMessage>>(null);
 
-  if (!vendor) return <Empty icon="alert-circle" title="المحادثة غير موجودة" />;
+  if (!vendor) return <Empty icon="alert-circle" title={t('المحادثة غير موجودة')} />;
   const cat = categoryById(vendor.categoryId);
   const messages = store.chats[vendor.id] ?? [];
-  const title = me === 'couple' ? vendor.name : 'العرسان: سارة وفهد';
+  const title = me === 'couple' ? vendor.name : t('العرسان: سارة وفهد');
 
   const send = () => {
     if (!text.trim()) return;
@@ -44,13 +45,13 @@ export default function Chat() {
 
   const attach = async () => {
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
-    if (!res.canceled && res.assets[0]) store.sendMessage(vendor.id, me, '📷 صورة إلهام');
+    if (!res.canceled && res.assets[0]) store.sendMessage(vendor.id, me, t('📷 صورة إلهام'));
   };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom']}>
       <Row gap={12} style={styles.header}>
-        <RoundButton icon="arrow-forward" label="رجوع" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
+        <RoundButton icon={backIcon()} label={t('رجوع')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
         <Photo seed={vendor.media[0]?.seed} icon={cat?.icon} rounded={20} style={{ width: 40, height: 40 }} />
         <View style={{ flex: 1 }}>
           <T variant="heading" numberOfLines={1}>
@@ -59,7 +60,7 @@ export default function Chat() {
           <Row gap={5}>
             <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.success }} />
             <T variant="caption" color={colors.textMuted}>
-              يرد عادة خلال ساعتين
+              {t('يرد عادة خلال ساعتين')}
             </T>
           </Row>
         </View>
@@ -76,14 +77,14 @@ export default function Chat() {
             <View style={styles.notice}>
               <Ionicons name="shield-checkmark-outline" size={18} color={colors.goldText} />
               <T variant="caption" color={colors.body} style={{ flex: 1, fontSize: 12.5 }}>
-                المحادثة داخل التطبيق تحمي حقكم. لا تُشارك أرقام الهاتف أو الحسابات قبل الحجز، وتُخفى تلقائيًا.
+                {t('المحادثة داخل التطبيق تحمي حقكم. لا تُشارك أرقام الهاتف أو الحسابات قبل الحجز، وتُخفى تلقائيًا.')}
               </T>
             </View>
           }
           renderItem={({ item }) => {
             const mine = item.from === me;
             return (
-              <View style={[styles.bubble, mine ? styles.mine : styles.theirs]}>
+              <View style={[styles.bubble, mine ? styles.mine : styles.theirs, { alignSelf: mine === isRTL() ? 'flex-start' : 'flex-end' }]}>
                 <T color={mine ? '#FAF6EE' : colors.text} style={{ fontSize: 14.5, lineHeight: 24 }}>
                   {item.text}
                 </T>
@@ -102,26 +103,26 @@ export default function Chat() {
           <View style={styles.warning}>
             <Ionicons name="alert-circle" size={18} color={colors.rose} />
             <T variant="caption" color={colors.roseText} style={{ flex: 1, fontSize: 12.5 }}>
-              أخفينا معلومات تواصل من رسالتكم. التواصل خارج التطبيق قبل الحجز مخالف لاتفاقية مقدمي الخدمات.
+              {t('أخفينا معلومات تواصل من رسالتكم. التواصل خارج التطبيق قبل الحجز مخالف لاتفاقية مقدمي الخدمات.')}
             </T>
           </View>
         ) : null}
 
         <Row gap={10} style={styles.composer}>
-          <Pressable onPress={attach} style={styles.iconBtn} accessibilityLabel="إرفاق صورة إلهام">
+          <Pressable onPress={attach} style={styles.iconBtn} accessibilityLabel={t('إرفاق صورة إلهام')}>
             <Ionicons name="image-outline" size={21} color={colors.primary} />
           </Pressable>
           <TextInput
             value={text}
             onChangeText={setText}
-            placeholder="اكتبوا رسالتكم…"
+            placeholder={t('اكتبوا رسالتكم…')}
             placeholderTextColor={colors.textMuted}
-            style={styles.input}
+            style={[styles.input, { writingDirection: writingDirection() }]}
             onSubmitEditing={send}
             returnKeyType="send"
           />
-          <Pressable onPress={send} style={[styles.iconBtn, styles.send]} accessibilityLabel="إرسال">
-            <Ionicons name="send" size={18} color="#fff" style={{ transform: [{ scaleX: -1 }] }} />
+          <Pressable onPress={send} style={[styles.iconBtn, styles.send]} accessibilityLabel={t('إرسال')}>
+            <Ionicons name="send" size={18} color="#fff" style={isRTL() ? { transform: [{ scaleX: -1 }] } : undefined} />
           </Pressable>
         </Row>
       </KeyboardAvoidingView>
@@ -141,6 +142,8 @@ const styles = StyleSheet.create({
   send: { backgroundColor: colors.primary },
   input: {
     flex: 1,
+    minWidth: 0,
+    width: '100%',
     height: 44,
     borderRadius: radius.pill,
     backgroundColor: colors.bg,
@@ -150,6 +153,5 @@ const styles = StyleSheet.create({
     fontFamily: fonts.regular,
     fontSize: 15,
     color: colors.text,
-    writingDirection: 'rtl',
   },
 });

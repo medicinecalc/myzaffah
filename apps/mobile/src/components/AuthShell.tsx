@@ -1,3 +1,4 @@
+import { backIcon, t } from '../lib/i18n';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
@@ -12,7 +13,7 @@ export function AuthShell({ eyebrow, title, body, children }: { eyebrow: string;
       <View style={{ backgroundColor: colors.primary, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 40, overflow: 'hidden', gap: 18 }}>
         <StarPattern id="auth" />
         <View style={{ alignSelf: 'flex-start' }}>
-          <RoundButton icon="arrow-forward" label="رجوع" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} translucent />
+          <RoundButton icon={backIcon()} label={t('رجوع')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} translucent />
         </View>
         <View style={{ gap: 4 }}>
           <T variant="caption" color={colors.goldLight} style={{ fontSize: 13 }}>

@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { ReviewItem } from '../../components/ReviewItem';
@@ -30,16 +31,16 @@ export default function VendorReviews() {
 
   return (
     <Screen>
-      <PageTitle title="التقييمات" />
+      <PageTitle title={t('التقييمات')} />
       <Card raised style={{ alignItems: 'center' }}>
         <T variant="hero">{formatRating(rating)}</T>
         <Stars value={rating} size={20} />
         <T variant="caption" color={colors.textMuted}>
-          من {ar(count)} تقييم
+          {t('من {0} تقييم', { 0: ar(count) })}
         </T>
       </Card>
       <T variant="caption" color={colors.textMuted}>
-        يمكنكم الرد علنًا على أي تقييم، أو الاعتراض على تقييم مخالف. يبقى التقييم ظاهرًا بعلامة «قيد المراجعة» حتى يقرر فريقنا، ولا نحذف تقييمًا سلبيًا صادقًا.
+        {t('يمكنكم الرد علنًا على أي تقييم، أو الاعتراض على تقييم مخالف. يبقى التقييم ظاهرًا بعلامة «قيد المراجعة» حتى يقرر فريقنا، ولا نحذف تقييمًا سلبيًا صادقًا.')}
       </T>
       {reviews.map((r) => (
         <ReviewItem
@@ -51,14 +52,14 @@ export default function VendorReviews() {
                 {open.mode === 'dispute' ? (
                   <Row style={{ flexWrap: 'wrap' }}>
                     {REASONS.map((x) => (
-                      <Chip key={x.id} label={x.label} selected={reason === x.id} onPress={() => setReason(x.id)} />
+                      <Chip key={x.id} label={t(x.label)} selected={reason === x.id} onPress={() => setReason(x.id)} />
                     ))}
                   </Row>
                 ) : null}
-                <Field label={open.mode === 'reply' ? 'ردّكم العلني' : 'اشرحوا سبب الاعتراض وأرفقوا ما يثبته'} value={text} onChangeText={setText} multiline />
+                <Field label={open.mode === 'reply' ? t('ردّكم العلني') : t('اشرحوا سبب الاعتراض وأرفقوا ما يثبته')} value={text} onChangeText={setText} multiline />
                 <Row>
                   <Button
-                    title={open.mode === 'reply' ? 'نشر الرد' : 'إرسال الاعتراض'}
+                    title={open.mode === 'reply' ? t('نشر الرد') : t('إرسال الاعتراض')}
                     disabled={!text.trim() || (open.mode === 'dispute' && !reason)}
                     onPress={() => {
                       if (open.mode === 'reply') replyToReview(r.id, text.trim());
@@ -67,14 +68,14 @@ export default function VendorReviews() {
                     }}
                     style={{ flex: 1 }}
                   />
-                  <Button title="إلغاء" kind="ghost" onPress={close} />
+                  <Button title={t('إلغاء')} kind="ghost" onPress={close} />
                 </Row>
               </View>
             ) : (
               <Row>
-                {!r.vendorReply ? <Button title="رد" kind="outline" small icon="chatbubble" onPress={() => setOpen({ id: r.id, mode: 'reply' })} style={{ flex: 1 }} /> : null}
+                {!r.vendorReply ? <Button title={t('رد')} kind="outline" small icon="chatbubble" onPress={() => setOpen({ id: r.id, mode: 'reply' })} style={{ flex: 1 }} /> : null}
                 {r.dispute === 'none' ? (
-                  <Button title="اعتراض" kind="danger" small icon="flag-outline" onPress={() => setOpen({ id: r.id, mode: 'dispute' })} style={{ flex: 1 }} />
+                  <Button title={t('اعتراض')} kind="danger" small icon="flag-outline" onPress={() => setOpen({ id: r.id, mode: 'dispute' })} style={{ flex: 1 }} />
                 ) : null}
               </Row>
             )

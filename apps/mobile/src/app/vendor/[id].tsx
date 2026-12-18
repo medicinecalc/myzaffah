@@ -1,3 +1,4 @@
+import { backIcon, t } from '../../lib/i18n';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -41,11 +42,11 @@ export default function VendorPage() {
   const [tab, setTab] = useState<Tab>('work');
   const [consent, setConsent] = useState(false);
 
-  if (!vendor) return <Empty icon="alert-circle" title="مقدم الخدمة غير موجود" />;
+  if (!vendor) return <Empty icon="alert-circle" title={t('مقدم الخدمة غير موجود')} />;
 
   const cat = categoryById(vendor.categoryId);
   const city = cityById(vendor.cityId);
-  const currency = city ? regionById(city.region).currency : '';
+  const currency = city ? regionById(city.region).currency : 'SAR';
   const { rating, count } = store.ratingFor(vendor.id);
   const reviews = store.reviewsFor(vendor.id);
   const saved = store.favorites.includes(vendor.id);
@@ -95,19 +96,19 @@ export default function VendorPage() {
                 )}
               />
               <View style={styles.topBar}>
-                <Pressable onPress={goBack} style={styles.roundBtn} accessibilityLabel="رجوع">
-                  <Ionicons name="arrow-forward" size={20} color={colors.text} />
+                <Pressable onPress={goBack} style={styles.roundBtn} accessibilityLabel={t('رجوع')}>
+                  <Ionicons name={backIcon()} size={20} color={colors.text} />
                 </Pressable>
                 <Row gap={8}>
                   <Pressable
-                    onPress={() => Share.share({ message: `${vendor.name} على myzaffah` }).catch(() => {})}
+                    onPress={() => Share.share({ message: t('{0} على myzaffah', { 0: vendor.name }) }).catch(() => {})}
                     style={styles.roundBtn}
-                    accessibilityLabel="مشاركة"
+                    accessibilityLabel={t('مشاركة')}
                   >
                     <Ionicons name="share-outline" size={19} color={colors.text} />
                   </Pressable>
                   {isCouple ? (
-                    <Pressable onPress={() => store.toggleFavorite(vendor.id)} style={styles.roundBtn} accessibilityLabel="حفظ في المفضلة">
+                    <Pressable onPress={() => store.toggleFavorite(vendor.id)} style={styles.roundBtn} accessibilityLabel={t('حفظ في المفضلة')}>
                       <Ionicons name={saved ? 'heart' : 'heart-outline'} size={20} color={saved ? colors.rose : colors.text} />
                     </Pressable>
                   ) : null}
@@ -115,16 +116,16 @@ export default function VendorPage() {
               </View>
               <View style={styles.counter}>
                 <T variant="caption" color="#fff" style={{ fontSize: 12 }}>
-                  {ar(index + 1)} / {ar(vendor.media.length)} · اسحبوا للمزيد
+                  {t('{0} / {1} · اسحبوا للمزيد', { 0: ar(index + 1), 1: ar(vendor.media.length) })}
                 </T>
               </View>
             </View>
 
             <View style={styles.sheet}>
               <Row gap={6} style={{ flexWrap: 'wrap' }}>
-                <Tag label={cat?.name ?? ''} icon={cat?.icon} />
-                {vendor.womenOnlyStaff ? <Tag label="طاقم نسائي" icon="woman-outline" tone="pink" /> : null}
-                <Tag label="موثّق" icon="shield-checkmark-outline" tone="gold" />
+                <Tag label={t(cat?.name ?? '')} icon={cat?.icon} />
+                {vendor.womenOnlyStaff ? <Tag label={t('طاقم نسائي')} icon="woman-outline" tone="pink" /> : null}
+                <Tag label={t('موثّق')} icon="shield-checkmark-outline" tone="gold" />
               </Row>
               <T variant="display">{vendor.name}</T>
               <Row gap={8}>
@@ -133,25 +134,25 @@ export default function VendorPage() {
                   {formatRating(rating)}
                 </T>
                 <T variant="caption" color={colors.textMuted} style={{ fontSize: 13 }}>
-                  ({ar(count)} تقييم) · {city?.name}
+                  {t('({0} تقييم) · {1}', { 0: ar(count), 1: t(city?.name ?? '') })}
                 </T>
               </Row>
               <T color={colors.body}>{vendor.about}</T>
 
               <Row gap={10} style={{ marginTop: 4 }}>
-                <Fact label="يبدأ من" value={formatPrice(vendor.priceFrom, currency)} />
-                <Fact label="يخدم حتى" value={vendor.travelKm ? `${ar(vendor.travelKm)} كم` : 'في موقعه'} />
-                <Fact label="متوسط الرد" value="ساعتان" />
+                <Fact label={t('يبدأ من')} value={formatPrice(vendor.priceFrom, currency)} />
+                <Fact label={t('يخدم حتى')} value={vendor.travelKm ? t('{0} كم', { 0: ar(vendor.travelKm) }) : t('في موقعه')} />
+                <Fact label={t('متوسط الرد')} value={t('ساعتان')} />
               </Row>
 
               {/* Tabs */}
               <View style={styles.tabs}>
-                {TABS.map((t) => {
-                  const on = tab === t.id;
+                {TABS.map((tb) => {
+                  const on = tab === tb.id;
                   return (
-                    <Pressable key={t.id} onPress={() => setTab(t.id)} style={[styles.tab, on && styles.tabActive]} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+                    <Pressable key={tb.id} onPress={() => setTab(tb.id)} style={[styles.tab, on && styles.tabActive]} accessibilityRole="tab" accessibilityState={{ selected: on }}>
                       <T variant="label" color={on ? colors.primary : colors.textMuted} style={{ fontSize: 14, fontFamily: on ? fonts.semibold : fonts.medium }}>
-                        {t.label}
+                        {t(tb.label)}
                       </T>
                     </Pressable>
                   );
@@ -173,7 +174,7 @@ export default function VendorPage() {
               {tab === 'couples' ? (
                 <View style={{ gap: 14 }}>
                   <T color={colors.textMuted} style={{ fontSize: 14 }}>
-                    صور من أعمال {vendor.name} رفعها العرسان. نراجع كل صورة قبل نشرها.
+                    {t('صور من أعمال {0} رفعها العرسان. نراجع كل صورة قبل نشرها.', { 0: vendor.name })}
                   </T>
                   {couplePhotos.length ? (
                     <Row gap={gap} style={{ flexWrap: 'wrap' }}>
@@ -183,7 +184,7 @@ export default function VendorPage() {
                           {p.status === 'pending' ? (
                             <View style={styles.pending}>
                               <T variant="caption" color="#fff" style={{ fontSize: 11 }}>
-                                قيد المراجعة
+                                {t('قيد المراجعة')}
                               </T>
                             </View>
                           ) : null}
@@ -191,16 +192,16 @@ export default function VendorPage() {
                       ))}
                     </Row>
                   ) : (
-                    <Empty icon="images-outline" title="لا توجد صور من العرسان بعد" body="كونوا أول من يشارك صورة من فرحه." />
+                    <Empty icon="images-outline" title={t('لا توجد صور من العرسان بعد')} body={t('كونوا أول من يشارك صورة من فرحه.')} />
                   )}
                   {isCouple ? (
                     <View style={{ gap: 12 }}>
                       <Checkbox
                         checked={consent}
                         onPress={() => setConsent((c) => !c)}
-                        label="أؤكد أن الصورة من مناسبتي، وأن كل من يظهر فيها، خاصة النساء، موافق على نشرها"
+                        label={t('أؤكد أن الصورة من مناسبتي، وأن كل من يظهر فيها، خاصة النساء، موافق على نشرها')}
                       />
-                      <Button title="أضيفوا صورة من فرحكم" icon="cloud-upload-outline" kind="dashed" disabled={!consent} onPress={uploadCouplePhoto} />
+                      <Button title={t('أضيفوا صورة من فرحكم')} icon="cloud-upload-outline" kind="dashed" disabled={!consent} onPress={uploadCouplePhoto} />
                     </View>
                   ) : null}
                 </View>
@@ -213,7 +214,7 @@ export default function VendorPage() {
                       <T style={{ fontFamily: fonts.display, fontSize: 44, lineHeight: 56 }}>{formatRating(rating)}</T>
                       <Stars value={rating} size={12} />
                       <T variant="caption" color={colors.textMuted}>
-                        {ar(count)} تقييم
+                        {t('{0} تقييم', { 0: ar(count) })}
                       </T>
                     </View>
                     <View style={{ flex: 1, gap: 5 }}>
@@ -230,7 +231,7 @@ export default function VendorPage() {
                     </View>
                   </Card>
                   {isCouple ? (
-                    <Button title={myReview ? 'تعديل تقييمي' : 'قيّموا هذا المقدم'} icon="star-outline" kind="outline" onPress={() => router.push(`/review/${vendor.id}`)} />
+                    <Button title={myReview ? t('تعديل تقييمي') : t('قيّموا هذا المقدم')} icon="star-outline" kind="outline" onPress={() => router.push(`/review/${vendor.id}`)} />
                   ) : null}
                   {reviews.map((r) => (
                     <ReviewItem key={r.id} review={r} />
@@ -247,7 +248,7 @@ export default function VendorPage() {
                         <Row style={{ justifyContent: 'space-between' }}>
                           <Row gap={8}>
                             <T variant="heading">{p.name}</T>
-                            {gold ? <Tag label="الأكثر طلبًا" tone="gold" /> : null}
+                            {gold ? <Tag label={t('الأكثر طلبًا')} tone="gold" /> : null}
                           </Row>
                         </Row>
                         <T style={{ fontFamily: fonts.display, fontSize: 24, lineHeight: 34 }} color={colors.goldText}>
@@ -270,12 +271,12 @@ export default function VendorPage() {
         <View style={styles.cta}>
           <View>
             <T variant="caption" color={colors.textMuted}>
-              يبدأ من
+              {t('يبدأ من')}
             </T>
             <T style={{ fontFamily: fonts.display, fontSize: 20, lineHeight: 28 }}>{formatPrice(vendor.priceFrom, currency)}</T>
           </View>
           <Button
-            title={requested ? 'تم إرسال الطلب' : 'اطلبوا عرض سعر'}
+            title={requested ? t('تم إرسال الطلب') : t('اطلبوا عرض سعر')}
             icon={requested ? 'checkmark-circle' : undefined}
             style={{ flex: 1 }}
             disabled={requested}
@@ -284,7 +285,7 @@ export default function VendorPage() {
               router.push(`/chat/${vendor.id}`);
             }}
           />
-          <Pressable onPress={() => router.push(`/chat/${vendor.id}`)} style={styles.chatBtn} accessibilityLabel="محادثة">
+          <Pressable onPress={() => router.push(`/chat/${vendor.id}`)} style={styles.chatBtn} accessibilityLabel={t('محادثة')}>
             <Ionicons name="chatbubble-ellipses-outline" size={22} color={colors.primary} />
           </Pressable>
         </View>

@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { RegionId } from '../data/regions';
+import { regionById, type RegionId } from '../data/regions';
+import { setCurrency as applyCurrency, type CurrencyCode } from '../lib/currency';
+import { setLang, type Lang } from '../lib/i18n';
 import { BUDGET_TEMPLATE, type BudgetLine, type EventType } from '../data/planning';
 import { SAMPLE_GUESTS, type Household } from '../data/guests';
 import { SAMPLE_REVIEWS, VENDORS, type MediaItem, type Review, type Vendor } from '../data/vendors';
@@ -34,6 +36,10 @@ export type DisputeReason = 'not_customer' | 'insulting' | 'wrong_vendor' | 'fal
 type State = {
   session: Session;
   region: RegionId;
+  /** Interface language; Arabic is the default. */
+  language: Lang;
+  /** Currency prices are shown in. Defaults to the chosen country's own currency. */
+  currency: CurrencyCode;
   wedding: Wedding | null;
   favorites: string[];
   checklistDone: string[];
@@ -54,6 +60,8 @@ type State = {
 const INITIAL: State = {
   session: null,
   region: 'SA',
+  language: 'ar',
+  currency: 'SAR',
   wedding: null,
   favorites: [],
   checklistDone: [],
@@ -94,6 +102,8 @@ type Store = State & {
   signInVendor: (vendorId: string, contact: string) => void;
   signOut: () => void;
   setRegion: (r: RegionId) => void;
+  setLanguage: (l: Lang) => void;
+  setCurrency: (c: CurrencyCode) => void;
   saveWedding: (w: Wedding) => void;
   toggleFavorite: (vendorId: string) => void;
   toggleTask: (taskId: string) => void;
@@ -175,6 +185,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     [state.reviews],
   );
 
+  setLang(state.language);
+  applyCurrency(state.currency);
+
   const store = useMemo<Store>(
     () => ({
       ...state,
@@ -182,7 +195,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       signInCouple: (name, contact) => patch(() => ({ session: { kind: 'couple', name, contact } })),
       signInVendor: (vendorId, contact) => patch(() => ({ session: { kind: 'vendor', vendorId, contact } })),
       signOut: () => patch(() => ({ session: null })),
-      setRegion: (region) => patch(() => ({ region })),
+      // Picking a country also switches to that country's currency; the person can change it after.
+      setRegion: (region) => patch(() => ({ region, currency: regionById(region).currency })),
+      setLanguage: (language) => patch(() => ({ language })),
+      setCurrency: (currency) => patch(() => ({ currency })),
       saveWedding: (wedding) => patch(() => ({ wedding })),
       toggleFavorite: (id) =>
         patch((s) => ({ favorites: s.favorites.includes(id) ? s.favorites.filter((f) => f !== id) : [...s.favorites, id] })),

@@ -1,7 +1,9 @@
+import { t } from '../../lib/i18n';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { PrefsBar } from '../../components/PrefsBar';
 import { Button, Card, PageTitle, Row, Screen, T, Tag } from '../../components/ui';
 import { categoryById } from '../../data/categories';
 import { cityById } from '../../data/regions';
@@ -22,20 +24,24 @@ export default function VendorAccount() {
 
   return (
     <Screen>
-      <PageTitle title="حسابي" subtitle={ar(session.contact)} />
+      <PageTitle title={t('حسابي')} subtitle={ar(session.contact)} />
+      <Card style={{ gap: 10 }}>
+        <T variant="heading">{t('اللغة والعملة')}</T>
+        <PrefsBar />
+      </Card>
 
       <Card style={{ gap: 12 }}>
-        <T variant="heading">منطقة الخدمة</T>
+        <T variant="heading">{t('منطقة الخدمة')}</T>
         <T variant="caption" color={colors.textMuted} style={{ fontSize: 13 }}>
           {cat?.mobile
-            ? `يظهر اسمكم للعرسان في المدن التي تقع ضمن هذه المسافة من موقعكم في ${city?.name}.`
-            : `موقعكم ثابت في ${city?.name}. يظهر للعرسان الذين يبحثون ضمن مسافة تشمله.`}
+            ? t('يظهر اسمكم للعرسان في المدن التي تقع ضمن هذه المسافة من موقعكم في {0}.', { 0: t(city?.name ?? '') })
+            : t('موقعكم ثابت في {0}. يظهر للعرسان الذين يبحثون ضمن مسافة تشمله.', { 0: t(city?.name ?? '') })}
         </T>
         <View style={{ height: 120, borderRadius: 14, backgroundColor: '#E4EBE5', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
           <View style={{ position: 'absolute', width: 40 + km * 0.7, height: 40 + km * 0.7, borderRadius: 999, backgroundColor: 'rgba(180,135,58,0.18)', borderWidth: 1.5, borderColor: colors.gold }} />
           <Ionicons name="location" size={30} color={colors.rose} />
           <T variant="caption" color={colors.primary} style={{ position: 'absolute', bottom: 8, end: 12 }}>
-            {city?.name}
+            {t(city?.name ?? '')}
           </T>
         </View>
         {cat?.mobile ? (
@@ -43,7 +49,7 @@ export default function VendorAccount() {
             {RADIUS_OPTIONS.map((d) => (
               <Button
                 key={d}
-                title={`${ar(d)} كم`}
+                title={t('{0} كم', { 0: ar(d) })}
                 small
                 kind={km === d ? 'primary' : 'outline'}
                 style={{ flex: 1, paddingHorizontal: 4 }}
@@ -59,31 +65,31 @@ export default function VendorAccount() {
 
       <Card style={{ gap: 8 }}>
         <Row style={{ justifyContent: 'space-between' }}>
-          <T variant="heading">الاشتراك</T>
-          <Tag label={used < FREE_BOOKINGS ? 'الفترة المجانية' : 'اشتراك شهري'} tone="gold" />
+          <T variant="heading">{t('الاشتراك')}</T>
+          <Tag label={used < FREE_BOOKINGS ? t('الفترة المجانية') : t('اشتراك شهري')} tone="gold" />
         </Row>
         <T color={colors.body} style={{ fontSize: 14 }}>
-          أول {ar(FREE_BOOKINGS)} حجزًا عبر التطبيق مجانًا. استخدمتم {ar(used)} حتى الآن، وبعدها يبدأ الاشتراك الشهري فقط.
+          {t('أول {0} حجزًا عبر التطبيق مجانًا. استخدمتم {1} حتى الآن، وبعدها يبدأ الاشتراك الشهري فقط.', { 0: ar(FREE_BOOKINGS), 1: ar(used) })}
         </T>
       </Card>
 
       <Card style={{ gap: 6, backgroundColor: colors.roseSoft, borderColor: '#EBCFD5' }}>
         <T variant="heading" color={colors.rose}>
-          اتفاقية مقدمي الخدمات
+          {t('اتفاقية مقدمي الخدمات')}
         </T>
         <T variant="caption" color={colors.roseText} style={{ fontSize: 13 }}>
-          • أخذ العرسان خارج التطبيق يعني حذف الحساب وكل البيانات والتقييمات، ومنع العودة.
+          {t('• أخذ العرسان خارج التطبيق يعني حذف الحساب وكل البيانات والتقييمات، ومنع العودة.')}
         </T>
         <T variant="caption" color={colors.roseText} style={{ fontSize: 13 }}>
-          • يُمنع نشر صور أشخاص، خاصة النساء، دون موافقتهم.
+          {t('• يُمنع نشر صور أشخاص، خاصة النساء، دون موافقتهم.')}
         </T>
         <T variant="caption" color={colors.roseText} style={{ fontSize: 13, fontFamily: fonts.medium }}>
-          • يمكنكم الاعتراض على أي تقييم مخالف من صفحة التقييمات.
+          {t('• يمكنكم الاعتراض على أي تقييم مخالف من صفحة التقييمات.')}
         </T>
       </Card>
 
       <Button
-        title="تسجيل الخروج"
+        title={t('تسجيل الخروج')}
         kind="danger"
         icon="log-out-outline"
         onPress={() => {

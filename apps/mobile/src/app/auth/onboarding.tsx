@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -5,11 +6,10 @@ import { AuthShell } from '../../components/AuthShell';
 import { Button, Card, Checkbox, Chip, Field, Row, T } from '../../components/ui';
 import { BUDGET_RANGES, EVENT_TYPES, type EventType } from '../../data/planning';
 import { REGIONS, citiesIn } from '../../data/regions';
-import { formatGregorian, formatHijri } from '../../lib/format';
+import { ar, formatGregorian, formatHijri, monthName } from '../../lib/format';
 import { useStore, type Wedding } from '../../state/AppStore';
 import { colors } from '../../theme';
 
-const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
 export default function Onboarding() {
   const { region, setRegion, saveWedding, signInCouple, session, wedding } = useStore();
@@ -39,34 +39,34 @@ export default function Onboarding() {
   };
 
   return (
-    <AuthShell eyebrow="ألف مبروك" title="خلّونا نتعرف على فرحكم" body="نقترح عليكم مقدمي خدمات قريبين وقائمة مهام تناسب مناسباتكم. يمكن تعديل كل شيء لاحقًا.">
+    <AuthShell eyebrow={t('ألف مبروك')} title={t('خلّونا نتعرف على فرحكم')} body={t('نقترح عليكم مقدمي خدمات قريبين وقائمة مهام تناسب مناسباتكم. يمكن تعديل كل شيء لاحقًا.')}>
 
-      <Field label="اسمكم" value={name} onChangeText={setName} placeholder="مثال: نورة وفيصل" />
+      <Field label={t('اسمكم')} value={name} onChangeText={setName} placeholder={t('مثال: نورة وفيصل')} />
 
       <Card>
-        <T variant="heading">الدولة والمدينة</T>
+        <T variant="heading">{t('الدولة والمدينة')}</T>
         <Row style={{ flexWrap: 'wrap' }}>
           {REGIONS.map((r) => (
-            <Chip key={r.id} label={r.name} selected={region === r.id} onPress={() => pickRegion(r.id)} />
+            <Chip key={r.id} label={t(r.name)} selected={region === r.id} onPress={() => pickRegion(r.id)} />
           ))}
         </Row>
         <Row style={{ flexWrap: 'wrap' }}>
           {citiesIn(region).map((c) => (
-            <Chip key={c.id} label={c.name} icon="location" selected={cityId === c.id} onPress={() => setCityId(c.id)} />
+            <Chip key={c.id} label={t(c.name)} icon="location" selected={cityId === c.id} onPress={() => setCityId(c.id)} />
           ))}
         </Row>
       </Card>
 
       <Card>
-        <T variant="heading">متى الفرح تقريبًا؟</T>
+        <T variant="heading">{t('متى الفرح تقريبًا؟')}</T>
         <Row style={{ flexWrap: 'wrap' }}>
-          <Chip label="لم نحدد بعد" selected={date === null} onPress={() => setDate(null)} />
+          <Chip label={t('لم نحدد بعد')} selected={date === null} onPress={() => setDate(null)} />
           {months.map((m) => {
             const iso = m.toISOString().slice(0, 10);
             return (
               <Chip
                 key={iso}
-                label={`${MONTHS[m.getMonth()]} ${String(m.getFullYear()).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)])}`}
+                label={`${monthName(m.getMonth())} ${ar(m.getFullYear())}`}
                 selected={date === iso}
                 onPress={() => setDate(iso)}
               />
@@ -81,7 +81,7 @@ export default function Onboarding() {
       </Card>
 
       <Card>
-        <T variant="heading">أي مناسبات تخططون لها؟</T>
+        <T variant="heading">{t('أي مناسبات تخططون لها؟')}</T>
         {EVENT_TYPES.map((e) => (
           <Checkbox
             key={e.id}
@@ -89,9 +89,9 @@ export default function Onboarding() {
             onPress={() => toggleEvent(e.id)}
             label={
               <View>
-                <T>{e.name}</T>
+                <T>{t(e.name)}</T>
                 <T variant="caption" color={colors.textMuted}>
-                  {e.hint}
+                  {t(e.hint)}
                 </T>
               </View>
             }
@@ -100,26 +100,26 @@ export default function Onboarding() {
       </Card>
 
       <Card>
-        <T variant="heading">هل تريدون قسمًا للرجال وقسمًا للنساء؟</T>
+        <T variant="heading">{t('هل تريدون قسمًا للرجال وقسمًا للنساء؟')}</T>
         <T variant="caption" color={colors.textMuted}>
-          هذا اختياركم. إذا اخترتم منفصلة نفصل أعداد الضيوف والمقاعد ومقدمي الخدمات لقسم الرجال وقسم النساء.
+          {t('هذا اختياركم. إذا اخترتم منفصلة نفصل أعداد الضيوف والمقاعد ومقدمي الخدمات لقسم الرجال وقسم النساء.')}
         </T>
         <Row style={{ flexWrap: 'wrap' }}>
-          <Chip label="معًا (غير منفصلة)" selected={halls === 'together'} onPress={() => setHalls('together')} />
-          <Chip label="منفصلة للرجال والنساء" selected={halls === 'separate'} onPress={() => setHalls('separate')} />
+          <Chip label={t('معًا (غير منفصلة)')} selected={halls === 'together'} onPress={() => setHalls('together')} />
+          <Chip label={t('منفصلة للرجال والنساء')} selected={halls === 'separate'} onPress={() => setHalls('separate')} />
         </Row>
       </Card>
 
       <Card>
-        <T variant="heading">الميزانية التقريبية</T>
+        <T variant="heading">{t('الميزانية التقريبية')}</T>
         <Row style={{ flexWrap: 'wrap' }}>
           {BUDGET_RANGES.map((b) => (
-            <Chip key={b.id} label={b.label} selected={budgetRange === b.id} onPress={() => setBudget(b.id)} />
+            <Chip key={b.id} label={t(b.label)} selected={budgetRange === b.id} onPress={() => setBudget(b.id)} />
           ))}
         </Row>
       </Card>
 
-      <Button title="ابدأوا التخطيط" icon="sparkles" kind="gold" onPress={finish} disabled={events.length === 0} />
+      <Button title={t('ابدأوا التخطيط')} icon="sparkles" kind="gold" onPress={finish} disabled={events.length === 0} />
     </AuthShell>
   );
 }

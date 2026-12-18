@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { toWesternDigits } from '../lib/format';
@@ -30,19 +31,19 @@ export function OtpLogin({ onVerified, cta }: { onVerified: (contact: string) =>
     return (
       <View style={{ gap: space.lg }}>
         <T color={colors.textMuted}>
-          أرسلنا رمز تحقق إلى {contact}. {method === 'phone' ? 'تصلك الرسالة عبر واتساب أو رسالة نصية.' : 'تفقد بريدك الإلكتروني.'}
+          أرسلنا رمز تحقق إلى {contact}. {method === 'phone' ? t('تصلك الرسالة عبر واتساب أو رسالة نصية.') : t('تفقد بريدك الإلكتروني.')}
         </T>
         <Field
-          label="رمز التحقق"
+          label={t('رمز التحقق')}
           value={code}
           onChangeText={(t) => setCode(toWesternDigits(t).replace(/\D/g, '').slice(0, 6))}
           keyboardType="number-pad"
-          placeholder="٦ أرقام"
-          hint="نسخة تجريبية: أي ٦ أرقام تعمل"
+          placeholder={t('٦ أرقام')}
+          hint={t('نسخة تجريبية: أي ٦ أرقام تعمل')}
           maxLength={6}
         />
         <Button title={cta} onPress={() => onVerified(contact)} disabled={code.length !== 6} />
-        <Button title="تغيير الرقم أو البريد" kind="ghost" onPress={() => setStep('enter')} />
+        <Button title={t('تغيير الرقم أو البريد')} kind="ghost" onPress={() => setStep('enter')} />
       </View>
     );
   }
@@ -50,15 +51,15 @@ export function OtpLogin({ onVerified, cta }: { onVerified: (contact: string) =>
   return (
     <View style={{ gap: space.lg }}>
       <Row>
-        <Chip label="رقم الجوال" icon="call" selected={method === 'phone'} onPress={() => setMethod('phone')} />
-        <Chip label="البريد الإلكتروني" icon="mail" selected={method === 'email'} onPress={() => setMethod('email')} />
+        <Chip label={t('رقم الجوال')} icon="call" selected={method === 'phone'} onPress={() => setMethod('phone')} />
+        <Chip label={t('البريد الإلكتروني')} icon="mail" selected={method === 'email'} onPress={() => setMethod('email')} />
       </Row>
       {method === 'phone' ? (
-        <Field label="رقم الجوال" value={contact} onChangeText={setContact} keyboardType="phone-pad" placeholder="٠٥٠٠٠٠٠٠٠٠" textContentType="telephoneNumber" />
+        <Field label={t('رقم الجوال')} value={contact} onChangeText={setContact} keyboardType="phone-pad" placeholder={t('٠٥٠٠٠٠٠٠٠٠')} textContentType="telephoneNumber" />
       ) : (
-        <Field label="البريد الإلكتروني" value={contact} onChangeText={setContact} keyboardType="email-address" autoCapitalize="none" placeholder="name@example.com" />
+        <Field label={t('البريد الإلكتروني')} value={contact} onChangeText={setContact} keyboardType="email-address" autoCapitalize="none" placeholder="name@example.com" />
       )}
-      <Button title="إرسال رمز التحقق" onPress={send} disabled={!valid} loading={sending} />
+      <Button title={t('إرسال رمز التحقق')} onPress={send} disabled={!valid} loading={sending} />
     </View>
   );
 }

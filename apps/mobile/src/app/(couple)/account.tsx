@@ -1,6 +1,8 @@
+import { t } from '../../lib/i18n';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
+import { PrefsBar } from '../../components/PrefsBar';
 import { StarPattern } from '../../components/Pattern';
 import { Button, Card, Chip, PageTitle, Row, Screen, T, Tag } from '../../components/ui';
 import { EVENT_TYPES } from '../../data/planning';
@@ -12,11 +14,15 @@ import { colors, fonts, radius, shadow } from '../../theme';
 export default function Account() {
   const { session, wedding, region, setRegion, saveWedding, signOut, chats, getVendor } = useStore();
   if (session?.kind !== 'couple') return null;
-  const initial = (session.name || 'ع').trim().charAt(0);
+  const initial = (session.name || t('ع')).trim().charAt(0);
   const threads = Object.keys(chats).map(getVendor).filter((v) => v !== undefined);
   return (
     <Screen>
-      <PageTitle title="حسابي" />
+      <PageTitle title={t('حسابي')} />
+      <Card style={{ gap: 10 }}>
+        <T variant="heading">{t('اللغة والعملة')}</T>
+        <PrefsBar />
+      </Card>
       <View style={styles.profile}>
         <StarPattern id="account" opacity={0.1} />
         <View style={styles.avatar}>
@@ -26,7 +32,7 @@ export default function Account() {
         </View>
         <View style={{ flex: 1 }}>
           <T variant="section" color="#FAF6EE">
-            {session.name || 'العرسان'}
+            {session.name || t('العرسان')}
           </T>
           <T variant="caption" color={colors.onPrimaryMuted}>
             {ar(session.contact)}
@@ -36,27 +42,27 @@ export default function Account() {
 
       {threads.length ? (
         <Card style={{ gap: 10 }}>
-          <T variant="heading">المحادثات</T>
+          <T variant="heading">{t('المحادثات')}</T>
           {threads.map((v) => (
             <Row key={v.id} gap={10}>
               <Ionicons name="chatbubble-ellipses-outline" size={20} color={colors.primary} />
               <T style={{ flex: 1 }}>{v.name}</T>
-              <Button title="فتح" kind="ghost" small onPress={() => router.push(`/chat/${v.id}`)} />
+              <Button title={t('فتح')} kind="ghost" small onPress={() => router.push(`/chat/${v.id}`)} />
             </Row>
           ))}
         </Card>
       ) : null}
 
       <Card style={{ gap: 12 }}>
-        <T variant="heading">الدولة والمدينة</T>
+        <T variant="heading">{t('الدولة والمدينة')}</T>
         <T variant="caption" color={colors.textMuted}>
-          تغيير الدولة يغيّر مقدمي الخدمات والعملة ولهجة التحية.
+          {t('تغيير الدولة يغيّر مقدمي الخدمات والعملة ولهجة التحية.')}
         </T>
         <Row style={{ flexWrap: 'wrap' }}>
           {REGIONS.map((r) => (
             <Chip
               key={r.id}
-              label={r.name}
+              label={t(r.name)}
               selected={region === r.id}
               onPress={() => {
                 setRegion(r.id);
@@ -68,7 +74,7 @@ export default function Account() {
         {wedding ? (
           <Row style={{ flexWrap: 'wrap' }}>
             {citiesIn(region).map((c) => (
-              <Chip key={c.id} label={c.name} icon="location" selected={wedding.cityId === c.id} onPress={() => saveWedding({ ...wedding, cityId: c.id })} />
+              <Chip key={c.id} label={t(c.name)} icon="location" selected={wedding.cityId === c.id} onPress={() => saveWedding({ ...wedding, cityId: c.id })} />
             ))}
           </Row>
         ) : null}
@@ -76,26 +82,26 @@ export default function Account() {
 
       {wedding ? (
         <Card style={{ gap: 10 }}>
-          <T variant="heading">فرحنا</T>
-          <Info icon="calendar-outline" text={wedding.date ? formatGregorian(new Date(wedding.date)) : 'لم نحدد التاريخ بعد'} />
-          <Info icon="sparkles-outline" text={wedding.events.map((e) => EVENT_TYPES.find((x) => x.id === e)?.name).join('، ')} />
-          <Info icon="people-outline" text={wedding.halls === 'separate' ? 'قسم للرجال وقسم للنساء' : 'الحفل معًا (غير منفصل)'} />
-          <Button title="تعديل معلومات الفرح" kind="outline" icon="create-outline" small onPress={() => router.push('/auth/onboarding')} />
+          <T variant="heading">{t('فرحنا')}</T>
+          <Info icon="calendar-outline" text={wedding.date ? formatGregorian(new Date(wedding.date)) : t('لم نحدد التاريخ بعد')} />
+          <Info icon="sparkles-outline" text={wedding.events.map((e) => t(EVENT_TYPES.find((x) => x.id === e)?.name ?? '')).join(t('، '))} />
+          <Info icon="people-outline" text={wedding.halls === 'separate' ? t('قسم للرجال وقسم للنساء') : t('الحفل معًا (غير منفصل)')} />
+          <Button title={t('تعديل معلومات الفرح')} kind="outline" icon="create-outline" small onPress={() => router.push('/auth/onboarding')} />
         </Card>
       ) : null}
 
       <Card style={{ gap: 8 }}>
         <Row style={{ justifyContent: 'space-between' }}>
-          <T variant="heading">الإضافات</T>
-          <Tag label="التصفح مجاني" tone="green" />
+          <T variant="heading">{t('الإضافات')}</T>
+          <Tag label={t('التصفح مجاني')} tone="green" />
         </Row>
         <T variant="caption" color={colors.textMuted} style={{ fontSize: 13 }}>
-          تصفح مقدمي الخدمات مجاني دائمًا. تدفعون فقط مقابل إضافات مثل إرسال الدعوات عبر واتساب.
+          {t('تصفح مقدمي الخدمات مجاني دائمًا. تدفعون فقط مقابل إضافات مثل إرسال الدعوات عبر واتساب.')}
         </T>
       </Card>
 
       <Button
-        title="تسجيل الخروج"
+        title={t('تسجيل الخروج')}
         kind="danger"
         icon="log-out-outline"
         onPress={() => {

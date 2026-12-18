@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -45,13 +46,13 @@ export default function CategoryListing() {
       });
   }, [id, city, km, sort, womenOnly, ratingFor]);
 
-  if (!cat) return <Empty icon="alert-circle" title="القسم غير موجود" />;
+  if (!cat) return <Empty icon="alert-circle" title={t('القسم غير موجود')} />;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       <Header
-        title={cat.name}
-        subtitle={`${ar(results.length)} مقدمي خدمة ضمن ${ar(km)} كم من ${city.name}`}
+        title={t(cat.name)}
+        subtitle={t('{0} مقدمي خدمة ضمن {1} كم من {2}', { 0: ar(results.length), 1: ar(km), 2: t(city.name) })}
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
       />
       <FlatList
@@ -63,12 +64,12 @@ export default function CategoryListing() {
             <View style={[styles.filter, shadow]}>
               <Row style={{ justifyContent: 'space-between' }}>
                 <T variant="label" color={colors.textMuted}>
-                  المدينة
+                  {t('المدينة')}
                 </T>
-                <Pressable onPress={() => setPickCity((x) => !x)} style={styles.cityPill} accessibilityRole="button" accessibilityLabel="اختيار المدينة">
+                <Pressable onPress={() => setPickCity((x) => !x)} style={styles.cityPill} accessibilityRole="button" accessibilityLabel={t('اختيار المدينة')}>
                   <Ionicons name="location" size={14} color={colors.gold} />
                   <T variant="label" weight="semibold" style={{ fontSize: 14 }}>
-                    {city.name}
+                    {t(city.name)}
                   </T>
                   <Ionicons name={pickCity ? 'chevron-up' : 'chevron-down'} size={14} color={colors.textMuted} />
                 </Pressable>
@@ -78,7 +79,7 @@ export default function CategoryListing() {
                   {citiesIn(region).map((c) => (
                     <Chip
                       key={c.id}
-                      label={c.name}
+                      label={t(c.name)}
                       selected={c.id === cityId}
                       onPress={() => {
                         setCityId(c.id);
@@ -90,7 +91,7 @@ export default function CategoryListing() {
               ) : null}
               <View style={styles.divider} />
               <T variant="label" color={colors.textMuted}>
-                المسافة من وسط {city.name}
+                {t('المسافة من وسط {0}', { 0: t(city.name) })}
               </T>
               <Row gap={8}>
                 {DISTANCE_OPTIONS.map((d) => (
@@ -105,23 +106,23 @@ export default function CategoryListing() {
                       {ar(d)}
                     </T>
                     <T variant="caption" color={km === d ? colors.goldLight : colors.textMuted} style={{ fontSize: 11 }}>
-                      كم
+                      {t('كم')}
                     </T>
                   </Pressable>
                 ))}
               </Row>
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-              <Chip label="الأعلى تقييمًا" icon="star" selected={sort === 'rating'} onPress={() => setSort('rating')} />
-              <Chip label="الأقرب" icon="navigate" selected={sort === 'nearest'} onPress={() => setSort('nearest')} />
-              <Chip label="الأقل سعرًا" icon="pricetag" selected={sort === 'price'} onPress={() => setSort('price')} />
-              <Chip label="طاقم نسائي" icon="woman" selected={womenOnly} onPress={() => setWomenOnly((x) => !x)} />
+              <Chip label={t('الأعلى تقييمًا')} icon="star" selected={sort === 'rating'} onPress={() => setSort('rating')} />
+              <Chip label={t('الأقرب')} icon="navigate" selected={sort === 'nearest'} onPress={() => setSort('nearest')} />
+              <Chip label={t('الأقل سعرًا')} icon="pricetag" selected={sort === 'price'} onPress={() => setSort('price')} />
+              <Chip label={t('طاقم نسائي')} icon="woman" selected={womenOnly} onPress={() => setWomenOnly((x) => !x)} />
             </ScrollView>
           </View>
         }
         renderItem={({ item }) => <VendorCard vendor={item.v} distance={item.d} currency={reg.currency} />}
         ListEmptyComponent={
-          <Empty icon="search" title="لا يوجد مقدمو خدمة ضمن هذه المسافة" body="جرّبوا مسافة أكبر أو مدينة أخرى. نضيف مقدمي خدمات جدد كل أسبوع." />
+          <Empty icon="search" title={t('لا يوجد مقدمو خدمة ضمن هذه المسافة')} body={t('جرّبوا مسافة أكبر أو مدينة أخرى. نضيف مقدمي خدمات جدد كل أسبوع.')} />
         }
       />
     </SafeAreaView>

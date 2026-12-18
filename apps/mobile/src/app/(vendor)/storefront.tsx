@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -33,12 +34,12 @@ export default function Storefront() {
 
   return (
     <Screen>
-      <PageTitle title="صفحتي" subtitle="ما يراه العرسان عنكم في القائمة وفي صفحتكم" />
+      <PageTitle title={t('صفحتي')} subtitle={t('ما يراه العرسان عنكم في القائمة وفي صفحتكم')} />
 
       <Card>
-        <T variant="heading">الوصف القصير</T>
+        <T variant="heading">{t('الوصف القصير')}</T>
         <T variant="caption" color={colors.textMuted}>
-          يظهر تحت اسمكم في قائمة {cat?.name}.
+          {t('يظهر تحت اسمكم في قائمة {0}.', { 0: t(cat?.name ?? '') })}
         </T>
         <Field
           label=""
@@ -48,10 +49,10 @@ export default function Storefront() {
             setSaved(false);
           }}
           multiline
-          hint={`${ar(short.length)} / ${ar(SHORT_MAX)} حرف`}
+          hint={t('{0} / {1} حرف', { 0: ar(short.length), 1: ar(SHORT_MAX) })}
         />
         <Button
-          title={saved ? 'تم الحفظ' : 'حفظ'}
+          title={saved ? t('تم الحفظ') : t('حفظ')}
           icon={saved ? 'checkmark' : 'save'}
           disabled={!short.trim() || saved}
           onPress={() => {
@@ -62,34 +63,34 @@ export default function Storefront() {
       </Card>
 
       <Card>
-        <T variant="heading">إضافة صورة أو فيديو</T>
-        <T variant="label">هل يظهر في الصورة أو الفيديو أي شخص؟</T>
+        <T variant="heading">{t('إضافة صورة أو فيديو')}</T>
+        <T variant="label">{t('هل يظهر في الصورة أو الفيديو أي شخص؟')}</T>
         <Row>
-          <Chip label="لا، بدون أشخاص" selected={showsPeople === false} onPress={() => setShowsPeople(false)} />
-          <Chip label="نعم، يظهر أشخاص" selected={showsPeople === true} onPress={() => setShowsPeople(true)} />
+          <Chip label={t('لا، بدون أشخاص')} selected={showsPeople === false} onPress={() => setShowsPeople(false)} />
+          <Chip label={t('نعم، يظهر أشخاص')} selected={showsPeople === true} onPress={() => setShowsPeople(true)} />
         </Row>
         {showsPeople ? (
           <View style={{ backgroundColor: colors.roseSoft, padding: space.md, borderRadius: radius.md, gap: space.sm }}>
             <T variant="caption">
-              يُمنع نشر صور أشخاص، خاصة النساء، دون موافقتهم. المخالفة قد تؤدي إلى حظر الحساب.
+              {t('يُمنع نشر صور أشخاص، خاصة النساء، دون موافقتهم. المخالفة قد تؤدي إلى حظر الحساب.')}
             </T>
-            <Checkbox checked={consent} onPress={() => setConsent((c) => !c)} label="لدي موافقة كل من يظهر في هذه الصورة على نشرها" />
+            <Checkbox checked={consent} onPress={() => setConsent((c) => !c)} label={t('لدي موافقة كل من يظهر في هذه الصورة على نشرها')} />
           </View>
         ) : null}
-        <Button title="اختيار من الجهاز" icon="cloud-upload-outline" kind="dashed" disabled={!canUpload} onPress={upload} />
+        <Button title={t('اختيار من الجهاز')} icon="cloud-upload-outline" kind="dashed" disabled={!canUpload} onPress={upload} />
         <T variant="caption" color={colors.textMuted}>
-          يراجع فريقنا كل صورة قبل ظهورها للعرسان.
+          {t('يراجع فريقنا كل صورة قبل ظهورها للعرسان.')}
         </T>
       </Card>
 
       {uploads.length ? (
         <Card>
-          <T variant="heading">بانتظار المراجعة</T>
+          <T variant="heading">{t('بانتظار المراجعة')}</T>
           <Row style={{ flexWrap: 'wrap' }}>
             {uploads.map((u) => (
               <View key={u.id} style={{ width: 90, gap: 4 }}>
                 <Photo seed={u.seed} uri={u.kind === 'photo' ? u.uri : undefined} video={u.kind === 'video'} style={{ width: 90, height: 90 }} />
-                <Tag label={u.status === 'pending' ? 'قيد المراجعة' : 'منشورة'} tone={u.status === 'pending' ? 'gold' : 'green'} />
+                <Tag label={u.status === 'pending' ? t('قيد المراجعة') : t('منشورة')} tone={u.status === 'pending' ? 'gold' : 'green'} />
               </View>
             ))}
           </Row>
@@ -97,7 +98,7 @@ export default function Storefront() {
       ) : null}
 
       <Card>
-        <T variant="heading">المعرض الحالي ({ar(vendor.media.length)})</T>
+        <T variant="heading">{t('المعرض الحالي ({0})', { 0: ar(vendor.media.length) })}</T>
         <Row style={{ flexWrap: 'wrap' }}>
           {vendor.media.map((m) => (
             <Photo key={m.id} seed={m.seed} uri={m.uri} icon={cat?.icon} video={m.kind === 'video'} rounded={12} style={{ width: 96, height: 96 }} />

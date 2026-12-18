@@ -1,3 +1,4 @@
+import type { CurrencyCode } from '../lib/currency';
 import type { LatLng } from '../lib/geo';
 
 export type RegionId = 'SA' | 'AE' | 'JO' | 'IQ';
@@ -7,16 +8,17 @@ export type City = { id: string; name: string; region: RegionId; center: LatLng 
 export type Region = {
   id: RegionId;
   name: string;
-  currency: string;
+  /** The country's own currency: prices are stored in it and it is the default choice. */
+  currency: CurrencyCode;
   /** Greeting in the local dialect. MSA is used everywhere else for now. */
   greeting: string;
 };
 
 export const REGIONS: Region[] = [
-  { id: 'SA', name: 'السعودية', currency: 'ر.س', greeting: 'حيّاكم الله' },
-  { id: 'AE', name: 'الإمارات', currency: 'د.إ', greeting: 'مرحبا بكم' },
-  { id: 'JO', name: 'الأردن', currency: 'د.أ', greeting: 'أهلين فيكم' },
-  { id: 'IQ', name: 'العراق', currency: 'د.ع', greeting: 'هلا بيكم' },
+  { id: 'SA', name: 'السعودية', currency: 'SAR', greeting: 'حيّاكم الله' },
+  { id: 'AE', name: 'الإمارات', currency: 'AED', greeting: 'مرحبا بكم' },
+  { id: 'JO', name: 'الأردن', currency: 'JOD', greeting: 'أهلين فيكم' },
+  { id: 'IQ', name: 'العراق', currency: 'IQD', greeting: 'هلا بيكم' },
 ];
 
 export const CITIES: City[] = [

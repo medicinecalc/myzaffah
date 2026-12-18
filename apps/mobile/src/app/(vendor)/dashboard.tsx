@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
@@ -31,7 +32,7 @@ export default function VendorDashboard() {
           </View>
           <View style={{ flex: 1 }}>
             <T variant="caption" color={colors.goldLight}>
-              لوحة مقدم الخدمة
+              {t('لوحة مقدم الخدمة')}
             </T>
             <T variant="section" color="#FAF6EE" numberOfLines={1}>
               {vendor.name}
@@ -39,7 +40,7 @@ export default function VendorDashboard() {
             <Row gap={6}>
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.online }} />
               <T variant="caption" color={colors.onPrimaryMuted}>
-                صفحتكم ظاهرة للعرسان
+                {t('صفحتكم ظاهرة للعرسان')}
               </T>
             </Row>
           </View>
@@ -48,42 +49,42 @@ export default function VendorDashboard() {
 
       <View style={{ paddingHorizontal: 20, marginTop: -44, gap: 22 }}>
         <Card raised style={{ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 18 }}>
-          <Ring value={used} max={FREE_BOOKINGS} label={ar(used)} sub={`من ${ar(FREE_BOOKINGS)}`} />
+          <Ring value={used} max={FREE_BOOKINGS} label={ar(used)} sub={t('من {0}', { 0: ar(FREE_BOOKINGS) })} />
           <View style={{ flex: 1, gap: 4 }}>
-            <T variant="heading">الحجوزات المجانية</T>
+            <T variant="heading">{t('الحجوزات المجانية')}</T>
             <T color={colors.textMuted} style={{ fontSize: 13.5, lineHeight: 22 }}>
               {left > 0
-                ? `باقي لكم ${ar(left)} حجوزات مجانية عبر التطبيق، بعدها يبدأ الاشتراك الشهري.`
-                : 'انتهت الحجوزات المجانية. فعّلوا الاشتراك لتستمر صفحتكم في الظهور.'}
+                ? t('باقي لكم {0} حجوزات مجانية عبر التطبيق، بعدها يبدأ الاشتراك الشهري.', { 0: ar(left) })
+                : t('انتهت الحجوزات المجانية. فعّلوا الاشتراك لتستمر صفحتكم في الظهور.')}
             </T>
           </View>
         </Card>
 
         <View style={styles.grid}>
-          <Stat icon="eye-outline" label="مشاهدات هذا الشهر" value={ar("1,240")} />
-          <Stat icon="chatbubbles-outline" label="طلبات جديدة" value={ar(fresh.length)} />
-          <Stat icon="star-outline" label={`التقييم (${ar(count)})`} value={formatRating(rating)} />
-          <Stat icon="time-outline" label="متوسط وقت الرد" value="ساعتان" small />
+          <Stat icon="eye-outline" label={t('مشاهدات هذا الشهر')} value={ar("1,240")} />
+          <Stat icon="chatbubbles-outline" label={t('طلبات جديدة')} value={ar(fresh.length)} />
+          <Stat icon="star-outline" label={t('التقييم ({0})', { 0: ar(count) })} value={formatRating(rating)} />
+          <Stat icon="time-outline" label={t('متوسط وقت الرد')} value={t('ساعتان')} small />
         </View>
 
         <View style={{ gap: 12 }}>
-          <SectionHeader title="طلبات جديدة" action="عرض الكل" onAction={() => router.push('/leads')} />
-          {fresh.length ? fresh.map((l) => <LeadCard key={l.id} lead={l} onQuote={() => quoteLead(l.id)} />) : <T color={colors.textMuted}>لا توجد طلبات جديدة الآن.</T>}
+          <SectionHeader title={t('طلبات جديدة')} action={t('عرض الكل')} onAction={() => router.push('/leads')} />
+          {fresh.length ? fresh.map((l) => <LeadCard key={l.id} lead={l} onQuote={() => quoteLead(l.id)} />) : <T color={colors.textMuted}>{t('لا توجد طلبات جديدة الآن.')}</T>}
         </View>
 
         <View style={styles.agreement}>
           <Row gap={8}>
             <Ionicons name="shield-checkmark" size={20} color={colors.rose} />
             <T variant="heading" color={colors.rose}>
-              تذكير بالاتفاقية
+              {t('تذكير بالاتفاقية')}
             </T>
           </Row>
           <T color={colors.roseText} style={{ fontSize: 13.5, lineHeight: 22 }}>
-            أتمّوا اتفاقاتكم مع العرسان عبر التطبيق. التواصل خارجه لتجنّب المنصة يؤدي إلى حذف الحساب وكل الصور والتقييمات نهائيًا. ولا تنشروا صور أشخاص، خاصة النساء، دون موافقتهم.
+            {t('أتمّوا اتفاقاتكم مع العرسان عبر التطبيق. التواصل خارجه لتجنّب المنصة يؤدي إلى حذف الحساب وكل الصور والتقييمات نهائيًا. ولا تنشروا صور أشخاص، خاصة النساء، دون موافقتهم.')}
           </T>
         </View>
 
-        <Button title="عرض صفحتي كما يراها العرسان" kind="outline" icon="eye-outline" onPress={() => router.push(`/vendor/${vendor.id}`)} />
+        <Button title={t('عرض صفحتي كما يراها العرسان')} kind="outline" icon="eye-outline" onPress={() => router.push(`/vendor/${vendor.id}`)} />
         <View style={{ height: 8 }} />
       </View>
     </Screen>

@@ -12,20 +12,27 @@ import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, I18nManager, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppStoreProvider, useStore } from '../state/AppStore';
+import type { Lang } from '../lib/i18n';
 import { colors } from '../theme';
 
-// Arabic only: the whole app is right-to-left. The native setting is also forced in app.json.
-if (Platform.OS !== 'web' && !I18nManager.isRTL) {
-  I18nManager.allowRTL(true);
-  I18nManager.forceRTL(true);
-}
-if (Platform.OS === 'web' && typeof document !== 'undefined') {
-  document.documentElement.dir = 'rtl';
-  document.documentElement.lang = 'ar';
+/** Arabic is right-to-left; English and French are left-to-right. */
+function applyDirection(lang: Lang) {
+  const rtl = lang === 'ar';
+  if (Platform.OS === 'web') {
+    if (typeof document !== 'undefined') {
+      document.documentElement.dir = rtl ? 'rtl' : 'ltr';
+      document.documentElement.lang = lang;
+    }
+  } else if (I18nManager.isRTL !== rtl) {
+    // On phones the direction change takes effect the next time the app opens.
+    I18nManager.allowRTL(rtl);
+    I18nManager.forceRTL(rtl);
+  }
 }
 
 function Gate() {
-  const { ready } = useStore();
+  const { ready, language } = useStore();
+  applyDirection(language);
   if (!ready) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}>
@@ -33,10 +40,13 @@ function Gate() {
       </View>
     );
   }
+  // The key remounts every screen when the language changes, so all text and layout direction update.
   return (
+    <LocaleProvider key={language} direction={language === 'ar' ? 'rtl' : 'ltr'}>
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="review/[vendorId]" options={{ presentation: 'modal' }} />
     </Stack>
+    </LocaleProvider>
   );
 }
 
@@ -52,13 +62,11 @@ export default function RootLayout() {
   });
   if (!fontsLoaded) return null;
   return (
-    <LocaleProvider direction="rtl">
-      <SafeAreaProvider>
-        <AppStoreProvider>
-          <StatusBar style="dark" />
-          <Gate />
-        </AppStoreProvider>
-      </SafeAreaProvider>
-    </LocaleProvider>
+    <SafeAreaProvider>
+      <AppStoreProvider>
+        <StatusBar style="dark" />
+        <Gate />
+      </AppStoreProvider>
+    </SafeAreaProvider>
   );
 }

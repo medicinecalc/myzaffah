@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -32,21 +33,21 @@ export default function Guests() {
   const yes = guests.filter((g) => g.rsvp === 'yes').reduce((s, g) => s + g.count, 0);
   const unsent = guests.filter((g) => !g.sent);
 
-  const date = wedding?.date ? formatGregorian(new Date(wedding.date)) : 'التاريخ لاحقًا';
-  const place = cityById(wedding?.cityId ?? '')?.name ?? '';
-  const names = session?.kind === 'couple' && session.name ? session.name : 'العروسين';
+  const date = wedding?.date ? formatGregorian(new Date(wedding.date)) : t('التاريخ لاحقًا');
+  const place = t(cityById(wedding?.cityId ?? '')?.name ?? '');
+  const names = session?.kind === 'couple' && session.name ? session.name : t('العروسين');
 
   return (
     <Screen>
-      <PageTitle title="الضيوف" subtitle="ادعوا العائلات بيتًا بيتًا وتابعوا الردود" right={<Button title="إضافة" icon="add" small onPress={() => setAdding((a) => !a)} style={{ paddingHorizontal: 14 }} />} />
+      <PageTitle title={t('الضيوف')} subtitle={t('ادعوا العائلات بيتًا بيتًا وتابعوا الردود')} right={<Button title={t('إضافة')} icon="add" small onPress={() => setAdding((a) => !a)} style={{ paddingHorizontal: 14 }} />} />
 
       <View style={styles.summary}>
         <StarPattern id="guests" opacity={0.1} />
-        <Stat value={ar(guests.length)} label="بيت مدعو" />
+        <Stat value={ar(guests.length)} label={t('بيت مدعو')} />
         <View style={styles.sep} />
-        <Stat value={ar(people)} label="ضيف" />
+        <Stat value={ar(people)} label={t('ضيف')} />
         <View style={styles.sep} />
-        <Stat value={ar(yes)} label="أكّدوا الحضور" />
+        <Stat value={ar(yes)} label={t('أكّدوا الحضور')} />
       </View>
 
       {adding ? <AddGuest onDone={() => setAdding(false)} /> : null}
@@ -62,18 +63,18 @@ export default function Guests() {
         </View>
         <View style={{ flex: 1, gap: 6 }}>
           <T variant="heading" style={{ fontSize: 16 }}>
-            بطاقة الدعوة
+            {t('بطاقة الدعوة')}
           </T>
           <T variant="caption" color={colors.textMuted}>
             {date}
             {place ? ` · ${place}` : ''}
           </T>
           <Button
-            title="تحميل البطاقة"
+            title={t('تحميل البطاقة')}
             icon="download-outline"
             kind="outline"
             small
-            onPress={() => downloadInvite(inviteSvg({ names, date, place: place ? `في ${place}` : '' }))}
+            onPress={() => downloadInvite(inviteSvg({ names, date, place: place ? t('في {0}', { 0: place }) : '' }))}
           />
         </View>
       </Card>
@@ -83,17 +84,17 @@ export default function Guests() {
           <Row gap={10}>
             <Ionicons name="logo-whatsapp" size={22} color={colors.success} />
             <T variant="heading" style={{ flex: 1, fontSize: 15.5 }}>
-              {ar(unsent.length)} بيوت لم تصلهم الدعوة
+              {t('{0} بيوت لم تصلهم الدعوة', { 0: ar(unsent.length) })}
             </T>
           </Row>
           {confirmSend ? (
             <>
               <T color={colors.body} style={{ fontSize: 14 }}>
-                إرسال الدعوات عبر واتساب إضافة مدفوعة بمبلغ {formatPrice(INVITES_ADDON[region], reg.currency)} لكل الفرح، وتشمل متابعة الردود تلقائيًا.
+                {t('إرسال الدعوات عبر واتساب إضافة مدفوعة بمبلغ {0} لكل الفرح، وتشمل متابعة الردود تلقائيًا.', { 0: formatPrice(INVITES_ADDON[region], reg.currency) })}
               </T>
               <Row>
                 <Button
-                  title="تفعيل وإرسال"
+                  title={t('تفعيل وإرسال')}
                   kind="gold"
                   small
                   style={{ flex: 1 }}
@@ -102,19 +103,19 @@ export default function Guests() {
                     setConfirmSend(false);
                   }}
                 />
-                <Button title="لاحقًا" kind="ghost" small onPress={() => setConfirmSend(false)} />
+                <Button title={t('لاحقًا')} kind="ghost" small onPress={() => setConfirmSend(false)} />
               </Row>
             </>
           ) : (
-            <Button title="إرسال الدعوات عبر واتساب" kind="primary" small icon="send" onPress={() => setConfirmSend(true)} />
+            <Button title={t('إرسال الدعوات عبر واتساب')} kind="primary" small icon="send" onPress={() => setConfirmSend(true)} />
           )}
         </Card>
       ) : null}
 
       <Row>
-        <Chip label="الكل" selected={side === 'all'} onPress={() => setSide('all')} />
-        <Chip label="أهل العروس" selected={side === 'bride'} onPress={() => setSide('bride')} />
-        <Chip label="أهل العريس" selected={side === 'groom'} onPress={() => setSide('groom')} />
+        <Chip label={t('الكل')} selected={side === 'all'} onPress={() => setSide('all')} />
+        <Chip label={t('أهل العروس')} selected={side === 'bride'} onPress={() => setSide('bride')} />
+        <Chip label={t('أهل العريس')} selected={side === 'groom'} onPress={() => setSide('groom')} />
       </Row>
 
       <View style={{ gap: 10 }}>
@@ -141,7 +142,7 @@ function Stat({ value, label }: { value: string; label: string }) {
 
 function GuestRow({ g, onRsvp }: { g: Household; onRsvp: (r: Rsvp) => void }) {
   const [open, setOpen] = useState(false);
-  const tag = g.sent ? RSVP_TAG[g.rsvp] : { label: 'لم تُرسل', tone: 'grey' as const };
+  const tag = g.sent ? RSVP_TAG[g.rsvp] : { label: t('لم تُرسل'), tone: 'grey' as const };
   return (
     <Pressable onPress={() => setOpen((o) => !o)} style={styles.row} accessibilityRole="button">
       <Row gap={12}>
@@ -153,16 +154,16 @@ function GuestRow({ g, onRsvp }: { g: Household; onRsvp: (r: Rsvp) => void }) {
             {g.name}
           </T>
           <T variant="caption" color={colors.textMuted}>
-            {ar(g.count)} أشخاص · من طرف {g.inviter}
+            {t('{0} أشخاص · من طرف {1}', { 0: ar(g.count), 1: g.inviter })}
           </T>
         </View>
-        <Tag label={tag.label} tone={tag.tone} />
+        <Tag label={t(tag.label)} tone={tag.tone} />
       </Row>
       {open && g.sent ? (
         <Row style={{ marginTop: 10 }}>
-          <Chip label="حاضرون" selected={g.rsvp === 'yes'} onPress={() => onRsvp('yes')} />
-          <Chip label="بانتظار" selected={g.rsvp === 'pending'} onPress={() => onRsvp('pending')} />
-          <Chip label="معتذرون" selected={g.rsvp === 'no'} onPress={() => onRsvp('no')} />
+          <Chip label={t('حاضرون')} selected={g.rsvp === 'yes'} onPress={() => onRsvp('yes')} />
+          <Chip label={t('بانتظار')} selected={g.rsvp === 'pending'} onPress={() => onRsvp('pending')} />
+          <Chip label={t('معتذرون')} selected={g.rsvp === 'no'} onPress={() => onRsvp('no')} />
         </Row>
       ) : null}
     </Pressable>
@@ -178,25 +179,25 @@ function AddGuest({ onDone }: { onDone: () => void }) {
   const n = Number(toWesternDigits(count)) || 0;
   return (
     <Card style={{ gap: 12 }}>
-      <T variant="heading">بيت جديد</T>
-      <Field label="اسم البيت أو العائلة" value={name} onChangeText={setName} placeholder="مثال: بيت أبو محمد" />
+      <T variant="heading">{t('بيت جديد')}</T>
+      <Field label={t('اسم البيت أو العائلة')} value={name} onChangeText={setName} placeholder={t('مثال: بيت أبو محمد')} />
       <Row style={{ alignItems: 'flex-start' }}>
         <View style={{ flex: 1 }}>
-          <Field label="رقم واتساب" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="٠٥xxxxxxxx" />
+          <Field label={t('رقم واتساب')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder={t('٠٥xxxxxxxx')} />
         </View>
         <View style={{ width: 100 }}>
-          <Field label="العدد" value={count} onChangeText={setCount} keyboardType="number-pad" placeholder="٤" />
+          <Field label={t('العدد')} value={count} onChangeText={setCount} keyboardType="number-pad" placeholder={t('٤')} />
         </View>
       </Row>
       <Row>
-        <Chip label="أهل العروس" selected={side === 'bride'} onPress={() => setSide('bride')} />
-        <Chip label="أهل العريس" selected={side === 'groom'} onPress={() => setSide('groom')} />
+        <Chip label={t('أهل العروس')} selected={side === 'bride'} onPress={() => setSide('bride')} />
+        <Chip label={t('أهل العريس')} selected={side === 'groom'} onPress={() => setSide('groom')} />
       </Row>
       <Button
-        title="حفظ"
+        title={t('حفظ')}
         disabled={!name.trim() || n < 1}
         onPress={() => {
-          addGuest({ name: name.trim(), phone: toWesternDigits(phone), count: n, side, inviter: side === 'bride' ? 'أهل العروس' : 'أهل العريس', section: wedding?.halls === 'separate' ? 'women' : 'all' });
+          addGuest({ name: name.trim(), phone: toWesternDigits(phone), count: n, side, inviter: side === 'bride' ? t('أهل العروس') : t('أهل العريس'), section: wedding?.halls === 'separate' ? 'women' : 'all' });
           onDone();
         }}
       />

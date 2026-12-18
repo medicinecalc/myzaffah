@@ -1,15 +1,17 @@
+import { t } from '../lib/i18n';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { categoryById } from '../data/categories';
 import type { Vendor } from '../data/vendors';
+import type { CurrencyCode } from '../lib/currency';
 import { formatKm, formatPrice } from '../lib/format';
 import { useStore } from '../state/AppStore';
 import { colors, radius, shadow, space } from '../theme';
 import { Photo, Rating, Row, T, Tag } from './ui';
 
 /** The big listing card: photo, name, the vendor's own short description, rating, and quick facts. */
-export function VendorCard({ vendor, distance, currency }: { vendor: Vendor; distance?: number; currency: string }) {
+export function VendorCard({ vendor, distance, currency }: { vendor: Vendor; distance?: number; currency: CurrencyCode }) {
   const { favorites, toggleFavorite, ratingFor, session } = useStore();
   const saved = favorites.includes(vendor.id);
   const { rating, count } = ratingFor(vendor.id);
@@ -29,7 +31,7 @@ export function VendorCard({ vendor, distance, currency }: { vendor: Vendor; dis
           <Pressable
             onPress={() => toggleFavorite(vendor.id)}
             hitSlop={8}
-            accessibilityLabel={saved ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
+            accessibilityLabel={saved ? t('إزالة من المفضلة') : t('حفظ في المفضلة')}
             style={styles.heart}
           >
             <Ionicons name={saved ? 'heart' : 'heart-outline'} size={20} color={saved ? colors.rose : colors.text} />
@@ -53,8 +55,8 @@ export function VendorCard({ vendor, distance, currency }: { vendor: Vendor; dis
         </T>
         <Row gap={6} style={{ flexWrap: 'wrap', marginTop: 4 }}>
           {distance !== undefined ? <Tag label={formatKm(distance)} icon="navigate-outline" tone="grey" /> : null}
-          <Tag label={`يبدأ من ${formatPrice(vendor.priceFrom, currency)}`} tone="gold" />
-          {vendor.womenOnlyStaff ? <Tag label="طاقم نسائي" icon="woman-outline" tone="pink" /> : null}
+          <Tag label={t('يبدأ من {0}', { 0: formatPrice(vendor.priceFrom, currency) })} tone="gold" />
+          {vendor.womenOnlyStaff ? <Tag label={t('طاقم نسائي')} icon="woman-outline" tone="pink" /> : null}
         </Row>
       </View>
     </Pressable>

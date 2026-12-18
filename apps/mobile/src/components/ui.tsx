@@ -1,3 +1,4 @@
+import { backIcon, t, writingDirection } from '../lib/i18n';
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps, ReactNode } from 'react';
 import {
@@ -50,7 +51,7 @@ export function T({
       {...rest}
       style={[
         variantStyle[variant],
-        { color, writingDirection: 'rtl' },
+        { color },
         weight && { fontFamily: fonts[weight] },
         center && { textAlign: 'center' },
         style,
@@ -151,7 +152,7 @@ export function RoundButton({
 export function Header({ title, subtitle, onBack, right }: { title: string; subtitle?: string; onBack?: () => void; right?: ReactNode }) {
   return (
     <Row gap={space.md} style={styles.header}>
-      {onBack ? <RoundButton icon="arrow-forward" label="رجوع" onPress={onBack} /> : null}
+      {onBack ? <RoundButton icon={backIcon()} label={t('رجوع')} onPress={onBack} /> : null}
       <View style={{ flex: 1 }}>
         <T variant="title" numberOfLines={1}>
           {title}
@@ -261,7 +262,7 @@ export function Field({ label, hint, style, ...rest }: TextInputProps & { label?
       <TextInput
         placeholderTextColor={colors.textMuted}
         {...rest}
-        style={[styles.input, rest.multiline && { minHeight: 104, textAlignVertical: 'top', paddingTop: 12 }, style]}
+        style={[styles.input, { writingDirection: writingDirection() }, rest.multiline && { minHeight: 104, textAlignVertical: 'top', paddingTop: 12 }, style]}
       />
       {hint ? (
         <T variant="caption" color={colors.textMuted}>
@@ -281,8 +282,8 @@ export function SearchBar({ value, onChangeText, placeholder }: { value: string;
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={colors.textMuted}
-        accessibilityLabel="بحث"
-        style={styles.searchInput}
+        accessibilityLabel={t('بحث')}
+        style={[styles.searchInput, { writingDirection: writingDirection() }]}
       />
     </View>
   );
@@ -384,7 +385,7 @@ export function Stars({ value, size = 14, onChange }: { value: number; size?: nu
         const color = value >= i - 0.5 ? colors.gold : '#D9D0C2';
         const star = <Ionicons name={name} size={size} color={color} />;
         return onChange ? (
-          <Pressable key={i} onPress={() => onChange(i)} hitSlop={6} accessibilityLabel={`${ar(i)} نجوم`}>
+          <Pressable key={i} onPress={() => onChange(i)} hitSlop={6} accessibilityLabel={t('{0} نجوم', { 0: ar(i) })}>
             {star}
           </Pressable>
         ) : (
@@ -500,7 +501,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.regular,
     fontSize: 15,
     color: colors.text,
-    writingDirection: 'rtl',
   },
   search: {
     flexDirection: 'row',
@@ -513,7 +513,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderStrong,
   },
-  searchInput: { flex: 1, height: 50, fontFamily: fonts.regular, fontSize: 15, color: colors.text, writingDirection: 'rtl' },
+  searchInput: { flex: 1, height: 50, fontFamily: fonts.regular, fontSize: 15, color: colors.text },
   play: {
     position: 'absolute',
     width: 40,

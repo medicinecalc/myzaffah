@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import type { Review } from '../data/vendors';
@@ -26,8 +27,8 @@ export function ReviewItem({ review, footer }: { review: Review; footer?: ReactN
         <Stars value={review.rating} size={13} />
       </Row>
       <Row gap={6} style={{ flexWrap: 'wrap' }}>
-        {review.verifiedBooking ? <Tag label="حجز مؤكد" icon="checkmark-circle" /> : null}
-        {review.dispute === 'under_review' ? <Tag label="قيد المراجعة" icon="time-outline" tone="gold" /> : null}
+        {review.verifiedBooking ? <Tag label={t('حجز مؤكد')} icon="checkmark-circle" /> : null}
+        {review.dispute === 'under_review' ? <Tag label={t('قيد المراجعة')} icon="time-outline" tone="gold" /> : null}
       </Row>
       <T color={colors.body} style={{ fontSize: 14.5, lineHeight: 24 }}>
         {review.body}
@@ -35,7 +36,7 @@ export function ReviewItem({ review, footer }: { review: Review; footer?: ReactN
       {review.vendorReply ? (
         <View style={{ backgroundColor: colors.surfaceAlt, borderRadius: 12, padding: space.md, gap: 2, borderStartWidth: 3, borderStartColor: colors.gold }}>
           <T variant="caption" color={colors.goldText} weight="semibold">
-            رد مقدم الخدمة
+            {t('رد مقدم الخدمة')}
           </T>
           <T variant="caption" color={colors.body} style={{ fontSize: 13.5, lineHeight: 22 }}>
             {review.vendorReply}

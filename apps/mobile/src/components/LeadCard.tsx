@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import type { Lead } from '../data/leads';
@@ -25,7 +26,7 @@ export function LeadCard({ lead, onQuote }: { lead: Lead; onQuote: () => void })
             {lead.couple}
           </T>
           <T variant="caption" color={colors.textMuted}>
-            {lead.event} · {lead.date} · {ar(lead.guests)} ضيف
+            {t('{0} · {1} · {2} ضيف', { 0: lead.event, 1: lead.date, 2: ar(lead.guests) })}
           </T>
         </View>
         <Tag label={STATUS[lead.status].label} tone={STATUS[lead.status].tone} />
@@ -34,8 +35,8 @@ export function LeadCard({ lead, onQuote }: { lead: Lead; onQuote: () => void })
         {lead.message}
       </T>
       <Row>
-        {lead.status === 'new' ? <Button title="إرسال عرض سعر" small icon="pricetag-outline" style={{ flex: 1 }} onPress={onQuote} /> : null}
-        <Button title="محادثة" small kind="outline" icon="chatbubble-ellipses-outline" style={{ flex: 1 }} onPress={() => router.push(`/chat/${lead.chatVendorId}`)} />
+        {lead.status === 'new' ? <Button title={t('إرسال عرض سعر')} small icon="pricetag-outline" style={{ flex: 1 }} onPress={onQuote} /> : null}
+        <Button title={t('محادثة')} small kind="outline" icon="chatbubble-ellipses-outline" style={{ flex: 1 }} onPress={() => router.push(`/chat/${lead.chatVendorId}`)} />
       </Row>
     </Card>
   );

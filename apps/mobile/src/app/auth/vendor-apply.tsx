@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -29,9 +30,9 @@ export default function VendorApply() {
     return (
       <Screen>
         <Header title="" onBack={() => router.back()} />
-        <Empty icon="hourglass" title="استلمنا طلبكم" body="يراجع فريقنا السجل التجاري وصور الأعمال، وتصلكم رسالة عند تفعيل صفحتكم." />
+        <Empty icon="hourglass" title={t('استلمنا طلبكم')} body={t('يراجع فريقنا السجل التجاري وصور الأعمال، وتصلكم رسالة عند تفعيل صفحتكم.')} />
         <Button
-          title="تجربة لوحة التحكم (نسخة تجريبية)"
+          title={t('تجربة لوحة التحكم (نسخة تجريبية)')}
           kind="outline"
           onPress={() => {
             signInVendor('flor-1', 'demo');
@@ -50,28 +51,28 @@ export default function VendorApply() {
   const valid = business.trim() && cats.length && cr.trim() && short.trim() && photos.length >= 3 && agree && photoRule;
 
   return (
-    <AuthShell eyebrow="لمقدمي الخدمات" title="انضموا إلى myzaffah" body="يراجع فريقنا كل طلب قبل نشر الصفحة. أول ٢٠ حجزًا عبر التطبيق مجانًا.">
-      <Field label="اسم النشاط التجاري" value={business} onChangeText={setBusiness} placeholder="مثال: زهور الياسمين" />
+    <AuthShell eyebrow={t('لمقدمي الخدمات')} title={t('انضموا إلى myzaffah')} body={t('يراجع فريقنا كل طلب قبل نشر الصفحة. أول ٢٠ حجزًا عبر التطبيق مجانًا.')}>
+      <Field label={t('اسم النشاط التجاري')} value={business} onChangeText={setBusiness} placeholder={t('مثال: زهور الياسمين')} />
 
       <Card>
-        <T variant="heading">نوع الخدمة</T>
+        <T variant="heading">{t('نوع الخدمة')}</T>
         <T variant="caption" color={colors.textMuted}>
-          اختاروا قسمًا أو أكثر
+          {t('اختاروا قسمًا أو أكثر')}
         </T>
         <Row style={{ flexWrap: 'wrap' }}>
           {CATEGORIES.map((c) => (
-            <Chip key={c.id} label={c.name} selected={cats.includes(c.id)} onPress={() => setCats((x) => (x.includes(c.id) ? x.filter((y) => y !== c.id) : [...x, c.id]))} />
+            <Chip key={c.id} label={t(c.name)} selected={cats.includes(c.id)} onPress={() => setCats((x) => (x.includes(c.id) ? x.filter((y) => y !== c.id) : [...x, c.id]))} />
           ))}
         </Row>
       </Card>
 
       <Card>
-        <T variant="heading">الموقع</T>
+        <T variant="heading">{t('الموقع')}</T>
         <Row style={{ flexWrap: 'wrap' }}>
           {REGIONS.map((r) => (
             <Chip
               key={r.id}
-              label={r.name}
+              label={t(r.name)}
               selected={region === r.id}
               onPress={() => {
                 setRegion(r.id);
@@ -82,53 +83,53 @@ export default function VendorApply() {
         </Row>
         <Row style={{ flexWrap: 'wrap' }}>
           {citiesIn(region).map((c) => (
-            <Chip key={c.id} label={c.name} icon="location" selected={cityId === c.id} onPress={() => setCityId(c.id)} />
+            <Chip key={c.id} label={t(c.name)} icon="location" selected={cityId === c.id} onPress={() => setCityId(c.id)} />
           ))}
         </Row>
         <T variant="caption" color={colors.textMuted}>
-          بعد الموافقة تحددون موقعكم على الخريطة والمسافة التي تخدمونها بالكيلومتر.
+          {t('بعد الموافقة تحددون موقعكم على الخريطة والمسافة التي تخدمونها بالكيلومتر.')}
         </T>
       </Card>
 
-      <Field label="رقم السجل التجاري أو وثيقة العمل الحر" value={cr} onChangeText={setCr} keyboardType="number-pad" />
+      <Field label={t('رقم السجل التجاري أو وثيقة العمل الحر')} value={cr} onChangeText={setCr} keyboardType="number-pad" />
       <Field
-        label="وصف قصير يظهر للعرسان في القائمة"
+        label={t('وصف قصير يظهر للعرسان في القائمة')}
         value={short}
         onChangeText={(t) => setShort(t.slice(0, SHORT_MAX))}
         multiline
-        hint={`${ar(short.length)} / ${ar(SHORT_MAX)} حرف`}
-        placeholder="مثال: تنسيق زهور للأفراح والملكات"
+        hint={t('{0} / {1} حرف', { 0: ar(short.length), 1: ar(SHORT_MAX) })}
+        placeholder={t('مثال: تنسيق زهور للأفراح والملكات')}
       />
 
       <Card>
-        <T variant="heading">صور من أعمالكم السابقة</T>
+        <T variant="heading">{t('صور من أعمالكم السابقة')}</T>
         <T variant="caption" color={colors.textMuted}>
-          ثلاث صور على الأقل. يفضّل صور القاعات والكوشة والزهور والكيك بدون أشخاص.
+          {t('ثلاث صور على الأقل. يفضّل صور القاعات والكوشة والزهور والكيك بدون أشخاص.')}
         </T>
         <Row style={{ flexWrap: 'wrap' }}>
           {photos.map((u) => (
             <Image key={u} source={{ uri: u }} style={{ width: 72, height: 72, borderRadius: radius.sm }} />
           ))}
         </Row>
-        <Button title={`إضافة صور (${ar(photos.length)})`} kind="outline" icon="images" onPress={pick} />
+        <Button title={t('إضافة صور ({0})', { 0: ar(photos.length) })} kind="outline" icon="images" onPress={pick} />
       </Card>
 
       <Card style={{ backgroundColor: colors.roseSoft, borderColor: '#EBCFD5' }}>
-        <T variant="heading" color={colors.rose}>اتفاقية مقدمي الخدمات</T>
+        <T variant="heading" color={colors.rose}>{t('اتفاقية مقدمي الخدمات')}</T>
         <T variant="caption">
-          • يُمنع التواصل مع العرسان الذين تعرّفتم عليهم عبر التطبيق لإتمام الاتفاق خارجه. المخالفة تؤدي إلى حذف الحساب وكل الصور والتقييمات، ومنع التسجيل مرة أخرى.
+          {t('• يُمنع التواصل مع العرسان الذين تعرّفتم عليهم عبر التطبيق لإتمام الاتفاق خارجه. المخالفة تؤدي إلى حذف الحساب وكل الصور والتقييمات، ومنع التسجيل مرة أخرى.')}
         </T>
-        <T variant="caption">• يُمنع نشر صور أو فيديوهات لأشخاص، خاصة النساء، دون موافقتهم. المخالفة قد تؤدي إلى الحظر.</T>
-        <T variant="caption">• أول ٢٠ حجزًا عبر التطبيق مجانًا، وبعدها يبدأ الاشتراك الشهري.</T>
-        <Checkbox checked={agree} onPress={() => setAgree((x) => !x)} label="قرأت الاتفاقية وأوافق عليها" />
-        <Checkbox checked={photoRule} onPress={() => setPhotoRule((x) => !x)} label="ألتزم بعدم نشر صور أشخاص دون موافقتهم" />
+        <T variant="caption">{t('• يُمنع نشر صور أو فيديوهات لأشخاص، خاصة النساء، دون موافقتهم. المخالفة قد تؤدي إلى الحظر.')}</T>
+        <T variant="caption">{t('• أول ٢٠ حجزًا عبر التطبيق مجانًا، وبعدها يبدأ الاشتراك الشهري.')}</T>
+        <Checkbox checked={agree} onPress={() => setAgree((x) => !x)} label={t('قرأت الاتفاقية وأوافق عليها')} />
+        <Checkbox checked={photoRule} onPress={() => setPhotoRule((x) => !x)} label={t('ألتزم بعدم نشر صور أشخاص دون موافقتهم')} />
       </Card>
 
       <View style={{ gap: space.sm }}>
-        <Button title="إرسال الطلب" icon="send" kind="gold" disabled={!valid} onPress={submitApplication} />
+        <Button title={t('إرسال الطلب')} icon="send" kind="gold" disabled={!valid} onPress={submitApplication} />
         {!valid ? (
           <T variant="caption" color={colors.textMuted} center>
-            أكملوا كل الحقول وأضيفوا ٣ صور ووافقوا على الاتفاقية
+            {t('أكملوا كل الحقول وأضيفوا ٣ صور ووافقوا على الاتفاقية')}
           </T>
         ) : null}
       </View>

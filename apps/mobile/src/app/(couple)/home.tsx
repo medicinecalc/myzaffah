@@ -1,9 +1,11 @@
+import { t } from '../../lib/i18n';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { StarPattern } from '../../components/Pattern';
+import { PrefsBar } from '../../components/PrefsBar';
 import { ArchFrame, Photo, Progress, Rating, Row, Screen, SearchBar, SectionHeader, T } from '../../components/ui';
 import { CATEGORIES, categoryById } from '../../data/categories';
 import { CHECKLIST_TEMPLATE } from '../../data/planning';
@@ -14,9 +16,9 @@ import { useStore } from '../../state/AppStore';
 import { colors, fonts, radius, shadow, space } from '../../theme';
 
 /** The five shortcuts most couples need first. */
-const QUICK = ['halls', 'photographers', 'florists', 'dj', 'cars'];
+const QUICK = ['halls', 'photographers', 'florists', 'dj', 'transport'];
 /** Category tiles shown as a grid; the rest are reached from search. */
-const TILES = ['halls', 'photographers', 'kosha', 'makeup', 'henna', 'dresses', 'catering', 'zaffa', 'cakes', 'cards', 'planners', 'travel'];
+const TILES = ['halls', 'photographers', 'decor', 'beauty', 'dresses', 'catering', 'bands', 'cakes', 'invitations', 'jewelers', 'planners', 'travel'];
 
 export default function Home() {
   const { session, wedding, region, ratingFor, checklistDone } = useStore();
@@ -29,7 +31,7 @@ export default function Home() {
   const matches = useMemo(() => {
     const s = q.trim();
     if (!s) return [];
-    return CATEGORIES.filter((c) => c.name.includes(s));
+    return CATEGORIES.filter((c) => c.name.includes(s) || t(c.name).toLowerCase().includes(s.toLowerCase()));
   }, [q]);
 
   const topRated = useMemo(
@@ -47,27 +49,29 @@ export default function Home() {
   return (
     <Screen>
       <Row style={{ justifyContent: 'space-between' }}>
-        <View style={{ flex: 1 }}>
-          <T variant="caption" color={colors.textMuted} style={{ fontSize: 14 }}>
-            {reg.greeting}
-          </T>
-          <T variant="title" style={{ fontSize: 28 }} numberOfLines={1}>
-            {name || 'أهلًا بكم'}
-          </T>
-        </View>
+        <PrefsBar />
         <Row gap={8}>
-          <Pressable onPress={() => router.push('/account')} style={styles.cityPill} accessibilityLabel="تغيير الدولة والمدينة">
+          <Pressable onPress={() => router.push('/account')} style={styles.cityPill} accessibilityLabel={t('تغيير الدولة والمدينة')}>
             <Ionicons name="location" size={14} color={colors.gold} />
             <T variant="label" style={{ fontSize: 13 }}>
-              {city.name}
+              {t(city.name)}
             </T>
-            <Ionicons name="chevron-down" size={13} color={colors.textMuted} />
           </Pressable>
-          <Pressable style={styles.bell} accessibilityLabel="الإشعارات" onPress={() => router.push('/chat/flor-1')}>
-            <Ionicons name="notifications-outline" size={19} color={colors.text} />
+          <Pressable style={styles.bell} accessibilityLabel={t('صندوق الرسائل')} onPress={() => router.push('/inbox')}>
+            <Ionicons name="notifications-outline" size={18} color={colors.text} />
             <View style={styles.bellDot} />
           </Pressable>
         </Row>
+      </Row>
+      <Row style={{ justifyContent: 'space-between', marginTop: -8 }}>
+        <View style={{ flex: 1 }}>
+          <T variant="caption" color={colors.textMuted} style={{ fontSize: 14 }}>
+            {t(reg.greeting)}
+          </T>
+          <T variant="title" style={{ fontSize: 28 }} numberOfLines={1}>
+            {name || t('أهلًا بكم')}
+          </T>
+        </View>
       </Row>
 
       {/* Countdown card */}
@@ -76,7 +80,7 @@ export default function Home() {
         <Row style={{ alignItems: 'flex-start', gap: 14 }}>
           <View style={{ flex: 1, gap: 2 }}>
             <T variant="caption" color={colors.goldLight} style={{ fontSize: 13 }}>
-              {date ? 'باقي على ليلة العمر' : 'لم تحددوا موعد الفرح بعد'}
+              {date ? t('باقي على ليلة العمر') : t('لم تحددوا موعد الفرح بعد')}
             </T>
             {date ? (
               <Row gap={8} style={{ alignItems: 'flex-end' }}>
@@ -84,12 +88,12 @@ export default function Home() {
                   {ar(daysUntil(date))}
                 </T>
                 <T style={{ fontFamily: fonts.display, fontSize: 22, lineHeight: 44 }} color="#FAF6EE">
-                  يومًا
+                  {t('يومًا')}
                 </T>
               </Row>
             ) : (
               <T variant="section" color="#FAF6EE">
-                حددوا التاريخ من التخطيط
+                {t('حددوا التاريخ من التخطيط')}
               </T>
             )}
             {date ? (
@@ -104,27 +108,27 @@ export default function Home() {
         <View style={{ gap: 6, marginTop: 14 }}>
           <Progress value={done / total} track="rgba(255,255,255,0.15)" />
           <T variant="caption" color={colors.onPrimaryMuted}>
-            أنجزتم {ar(done)} من {ar(total)} مهمة
+            {t('أنجزتم {0} من {1} مهمة', { 0: ar(done), 1: ar(total) })}
           </T>
         </View>
       </Pressable>
 
       <View style={{ gap: 10 }}>
-        <SearchBar value={q} onChangeText={setQ} placeholder="ابحثوا: قاعات، مصورة، دي جي، زهور…" />
+        <SearchBar value={q} onChangeText={setQ} placeholder={t('ابحثوا: قاعات، مصورة، دي جي، زهور…')} />
         {matches.length ? (
           <Row style={{ flexWrap: 'wrap' }}>
             {matches.map((c) => (
               <Pressable key={c.id} onPress={() => router.push(`/category/${c.id}`)} style={styles.match}>
                 <Ionicons name={c.icon} size={14} color={colors.primary} />
                 <T variant="label" style={{ fontSize: 13 }}>
-                  {c.name}
+                  {t(c.name)}
                 </T>
               </Pressable>
             ))}
           </Row>
         ) : q.trim() ? (
           <T variant="caption" color={colors.textMuted}>
-            لا يوجد قسم بهذا الاسم
+            {t('لا يوجد قسم بهذا الاسم')}
           </T>
         ) : null}
       </View>
@@ -143,13 +147,13 @@ export default function Home() {
               }}
               style={{ alignItems: 'center', gap: 6, width: 64 }}
               accessibilityRole="button"
-              accessibilityLabel={c.name}
+              accessibilityLabel={t(c.name)}
             >
               <View style={[styles.circle, on && styles.circleOn]}>
                 <Ionicons name={c.icon} size={24} color={on ? '#FAF6EE' : colors.primary} />
               </View>
-              <T variant="caption" center numberOfLines={1} style={{ fontSize: 12, fontFamily: on ? fonts.semibold : fonts.regular }}>
-                {c.name}
+              <T variant="caption" center numberOfLines={2} style={{ fontSize: 11.5, lineHeight: 16, fontFamily: on ? fonts.semibold : fonts.regular }}>
+                {t(c.name)}
               </T>
             </Pressable>
           );
@@ -158,7 +162,7 @@ export default function Home() {
 
       {/* Top rated */}
       <View style={{ gap: 12 }}>
-        <SectionHeader title={`الأعلى تقييمًا في ${city.name}`} />
+        <SectionHeader title={t('الأعلى تقييمًا في {0}', { 0: t(city.name) })} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingEnd: 4 }} style={{ marginHorizontal: -20, paddingHorizontal: 20 }}>
           {topRated.map((v) => {
             const { rating, count } = ratingFor(v.id);
@@ -172,7 +176,7 @@ export default function Home() {
                   </T>
                   <Row style={{ justifyContent: 'space-between' }}>
                     <T variant="caption" color={colors.textMuted}>
-                      {cat?.name}
+                      {t(cat?.name ?? '')}
                     </T>
                     <Rating value={rating} count={count} size={12.5} />
                   </Row>
@@ -185,7 +189,7 @@ export default function Home() {
 
       {/* Category tiles */}
       <View style={{ gap: 12 }}>
-        <SectionHeader title="كل ما يحتاجه فرحكم" />
+        <SectionHeader title={t('كل ما يحتاجه فرحكم')} action={t('كل الأقسام')} onAction={() => router.push('/vendors')} />
         <View style={styles.grid}>
           {TILES.map((id, i) => {
             const c = categoryById(id)!;
@@ -194,7 +198,7 @@ export default function Home() {
                 <Photo seed={i + 2} icon={c.icon} rounded={0} style={StyleSheet.absoluteFill} />
                 <LinearGradient colors={['rgba(15,59,48,0)', 'rgba(15,59,48,0.85)']} style={StyleSheet.absoluteFill} />
                 <T variant="label" color="#fff" weight="semibold" style={{ fontSize: 15 }}>
-                  {c.name}
+                  {t(c.name)}
                 </T>
               </Pressable>
             );
@@ -214,13 +218,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderStrong,
     paddingHorizontal: 12,
-    height: 38,
+    height: 34,
     borderRadius: radius.pill,
   },
   bell: {
     width: 38,
-    height: 38,
-    borderRadius: 19,
+    height: 34,
+    borderRadius: 17,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.borderStrong,

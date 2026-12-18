@@ -38,8 +38,15 @@ To update the browser version: `npx expo export --platform web`, copy `dist/inde
 
 Right-to-left is forced on iOS and Android through `app.json` (`expo-localization` with `forcesRTL`). On a first launch on a device, close and reopen the app once so the right-to-left layout takes effect.
 
+## Languages and currency
+
+Arabic is the default. English and French are available from the language picker at the top of the welcome and home screens (and in Account). Arabic is right-to-left; English and French switch the layout to left-to-right. Every UI string goes through `t()` in `src/lib/i18n.ts`, with the Arabic text as the key and English and French in `src/lib/translations.ts`. Vendor names, descriptions, reviews and chats stay as people wrote them.
+
+The currency picker sits beside it. Prices are stored in each vendor's own currency and shown in the chosen one (`src/lib/currency.ts`); picking a country resets the currency to that country's own. SAR, AED and JOD are pegged and IQD uses the central bank rate; the euro rate is a sample until the back end supplies live rates.
+
 ## Rules the code follows
 
 - Arabic only, right-to-left first: use `start`/`end`, never `left`/`right`, for spacing and position.
-- All numbers shown to people use Arabic-Indic digits through `src/lib/format.ts`.
+- All numbers go through `src/lib/format.ts`: Arabic-Indic digits in Arabic, Western digits in English and French.
+- Wrap every new UI string in `t()` and add its English and French to `src/lib/translations.ts`.
 - Couples and vendors never share a login.
