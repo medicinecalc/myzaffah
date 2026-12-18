@@ -13,8 +13,9 @@ export default function CoupleTabs() {
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 11 },
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
+        tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 16 },
+        tabBarItemStyle: { paddingTop: 4 },
+        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border, minHeight: 60 },
       }}
     >
       <Tabs.Screen name="home" options={{ title: 'الرئيسية', tabBarIcon: ({ color, size }) => <Ionicons name="home" color={color as string} size={size} /> }} />
