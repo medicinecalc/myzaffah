@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { ReviewItem } from '../../components/ReviewItem';
-import { Button, Card, Chip, Field, Row, Screen, Stars, T } from '../../components/ui';
+import { Button, Card, Chip, Field, PageTitle, Row, Screen, Stars, T } from '../../components/ui';
 import { ar, formatRating } from '../../lib/format';
 import { useStore, type DisputeReason } from '../../state/AppStore';
 import { colors, space } from '../../theme';
@@ -30,9 +30,9 @@ export default function VendorReviews() {
 
   return (
     <Screen>
-      <T variant="title">التقييمات</T>
-      <Card style={{ alignItems: 'center' }}>
-        <T variant="display">{formatRating(rating)}</T>
+      <PageTitle title="التقييمات" />
+      <Card raised style={{ alignItems: 'center' }}>
+        <T variant="hero">{formatRating(rating)}</T>
         <Stars value={rating} size={20} />
         <T variant="caption" color={colors.textMuted}>
           من {ar(count)} تقييم
@@ -72,9 +72,9 @@ export default function VendorReviews() {
               </View>
             ) : (
               <Row>
-                {!r.vendorReply ? <Button title="رد" kind="secondary" icon="chatbubble" onPress={() => setOpen({ id: r.id, mode: 'reply' })} style={{ flex: 1 }} /> : null}
+                {!r.vendorReply ? <Button title="رد" kind="outline" small icon="chatbubble" onPress={() => setOpen({ id: r.id, mode: 'reply' })} style={{ flex: 1 }} /> : null}
                 {r.dispute === 'none' ? (
-                  <Button title="اعتراض" kind="danger" icon="flag" onPress={() => setOpen({ id: r.id, mode: 'dispute' })} style={{ flex: 1 }} />
+                  <Button title="اعتراض" kind="danger" small icon="flag-outline" onPress={() => setOpen({ id: r.id, mode: 'dispute' })} style={{ flex: 1 }} />
                 ) : null}
               </Row>
             )

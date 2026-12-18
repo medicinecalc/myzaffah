@@ -44,7 +44,7 @@ export default function WriteReview() {
       <T variant="caption" color={colors.textMuted}>
         يظهر تقييمكم باسمكم الأول. التقييمات من العرسان الذين حجزوا عبر التطبيق تحمل علامة «حجز مؤكد». يمكن لمقدم الخدمة الرد على تقييمكم أو الاعتراض عليه إذا خالف قواعد التقييم.
       </T>
-      <Button title="نشر التقييم" onPress={submit} disabled={rating === 0} />
+      <Button title="نشر التقييم" kind="gold" onPress={submit} disabled={rating === 0} />
     </Screen>
   );
 }

@@ -1,9 +1,8 @@
-import { View } from 'react-native';
 import { VendorCard } from '../../components/VendorCard';
-import { Empty, Screen, T } from '../../components/ui';
+import { Empty, PageTitle, Screen } from '../../components/ui';
 import { regionById } from '../../data/regions';
+import { ar } from '../../lib/format';
 import { useStore } from '../../state/AppStore';
-import { colors, space } from '../../theme';
 
 export default function Favorites() {
   const { favorites, getVendor, region } = useStore();
@@ -11,10 +10,7 @@ export default function Favorites() {
   const currency = regionById(region).currency;
   return (
     <Screen>
-      <View style={{ gap: space.xs }}>
-        <T variant="title">المفضلة</T>
-        <T color={colors.textMuted}>مقدمو الخدمات الذين حفظتموهم للمقارنة.</T>
-      </View>
+      <PageTitle title="المفضلة" subtitle={vendors.length ? `${ar(vendors.length)} من مقدمي الخدمات حفظتموهم للمقارنة` : 'احفظوا من يعجبكم لتقارنوا بينهم لاحقًا'} />
       {vendors.length ? (
         vendors.map((v) => <VendorCard key={v.id} vendor={v} currency={currency} />)
       ) : (

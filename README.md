@@ -13,11 +13,15 @@ Plan: [Arabic wedding planning app plan](https://claude.ai/artifact/7gERgvEfusHa
 
 The back end is not built yet. The app runs on sample data in `apps/mobile/src/data`, and keeps what you do (favourites, ratings, checklist) on the device.
 
+## Design
+
+The look follows the approved [design mockups](https://claude.ai/artifact/K7EJcoG9zSFKKWieTqxDcW): deep green and gold, a gold 8-point star pattern over green areas, arch-shaped photo frames taken from Arabic doorways, Amiri for headings, Aref Ruqaa calligraphy for the tagline, and IBM Plex Sans Arabic for body text. Colours and fonts live in `apps/mobile/src/theme.ts`; shared pieces live in `apps/mobile/src/components`.
+
 ## Screens
 
-**Couples:** welcome, sign-in by phone or email code, onboarding (country, city, date with Hijri, events, separate or mixed halls, budget), home with all vendor categories, category listing (city, distance in km, sort, women-only filter), vendor page (swipeable photo and video gallery, work, couples' photos, ratings, packages, quote request), writing a rating, favourites, checklist, budget with private mahr and shabka lines, account and country switch.
+**Couples:** welcome, sign-in by phone or email code, onboarding (country, city, date with Hijri, events, men's and women's sections or together, budget), home (countdown with Hijri date, category circles, top rated in your city, category tiles), category listing (city, distance in km, sort, women-only staff filter), vendor page (swipeable gallery, facts, work, couples' photos, rating summary, packages, quote request), in-app chat with vendors (phone numbers, emails and social handles are masked before a booking), guest list by household with WhatsApp invitations as a paid add-on, RSVP tracking and a downloadable invitation card, writing a rating, favourites, checklist, budget with private mahr and shabka lines, account and country switch.
 
-**Vendors (separate login):** sign-in, application form with the vendor agreement, dashboard with free bookings left (20 free), leads, storefront (short description, photo and video upload with the consent rule), ratings with public replies and disputes.
+**Vendors (separate login):** sign-in, application form with previous-work photos and the vendor agreement, dashboard with free bookings left (20 free), leads with quote and chat, storefront (short description, photo and video upload with the consent rule), ratings with public replies and disputes, account with service area in km and subscription status.
 
 ## Run it
 

@@ -2,7 +2,7 @@
 import type { LatLng } from '../lib/geo';
 import { cityById } from './regions';
 
-export type MediaItem = { id: string; kind: 'photo' | 'video'; tone: [string, string]; caption?: string; uri?: string };
+export type MediaItem = { id: string; kind: 'photo' | 'video'; seed: number; caption?: string; uri?: string };
 
 export type Package = { name: string; price: number; details: string };
 
@@ -39,20 +39,11 @@ export type Vendor = {
   joined: string;
 };
 
-const PALETTES: [string, string][] = [
-  ['#1F4D3F', '#B8893B'],
-  ['#7A2E3A', '#E2A3B4'],
-  ['#B8893B', '#F5EBD9'],
-  ['#2B2147', '#6B4FA0'],
-  ['#5B4636', '#D6C8B8'],
-  ['#2F5D62', '#9CC9C4'],
-];
-
 function gallery(id: string, n: number, videos = 1): MediaItem[] {
   return Array.from({ length: n }, (_, i) => ({
     id: `${id}-m${i}`,
     kind: i > 0 && i <= videos ? 'video' : 'photo',
-    tone: PALETTES[(i + id.length) % PALETTES.length],
+    seed: i + id.length,
   }));
 }
 

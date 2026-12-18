@@ -1,88 +1,111 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { View } from 'react-native';
-import { Badge, Button, Card, Progress, Row, Screen, T } from '../../components/ui';
+import { StyleSheet, View } from 'react-native';
+import { LeadCard } from '../../components/LeadCard';
+import { Ring, StarPattern } from '../../components/Pattern';
+import { Button, Card, Photo, Row, Screen, SectionHeader, T } from '../../components/ui';
+import { categoryById } from '../../data/categories';
+import { SAMPLE_LEADS } from '../../data/leads';
 import { ar, formatRating } from '../../lib/format';
 import { FREE_BOOKINGS, useStore } from '../../state/AppStore';
-import { colors, space } from '../../theme';
+import { colors, fonts, radius } from '../../theme';
 
 export default function VendorDashboard() {
-  const { session, getVendor, bookings, ratingFor, signOut } = useStore();
+  const { session, getVendor, bookings, ratingFor, quotedLeads, quoteLead } = useStore();
   if (session?.kind !== 'vendor') return null;
   const vendor = getVendor(session.vendorId)!;
+  const cat = categoryById(vendor.categoryId);
   const used = bookings[vendor.id] ?? 0;
   const left = Math.max(0, FREE_BOOKINGS - used);
   const { rating, count } = ratingFor(vendor.id);
-  const warn = used >= 15;
+  const leads = SAMPLE_LEADS.map((l) => (quotedLeads.includes(l.id) ? { ...l, status: 'quoted' as const } : l));
+  const fresh = leads.filter((l) => l.status === 'new');
 
   return (
-    <Screen>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <View>
-          <T variant="caption" color={colors.textMuted}>
-            لوحة مقدم الخدمة
-          </T>
-          <T variant="title">{vendor.name}</T>
+    <Screen padded={false}>
+      <View style={styles.header}>
+        <StarPattern id="vdash" />
+        <Row gap={12}>
+          <View style={styles.logo}>
+            <Photo seed={vendor.media[0]?.seed} icon={cat?.icon} rounded={26} style={{ width: 52, height: 52 }} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <T variant="caption" color={colors.goldLight}>
+              لوحة مقدم الخدمة
+            </T>
+            <T variant="section" color="#FAF6EE" numberOfLines={1}>
+              {vendor.name}
+            </T>
+            <Row gap={6}>
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.online }} />
+              <T variant="caption" color={colors.onPrimaryMuted}>
+                صفحتكم ظاهرة للعرسان
+              </T>
+            </Row>
+          </View>
+        </Row>
+      </View>
+
+      <View style={{ paddingHorizontal: 20, marginTop: -44, gap: 22 }}>
+        <Card raised style={{ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 18 }}>
+          <Ring value={used} max={FREE_BOOKINGS} label={ar(used)} sub={`من ${ar(FREE_BOOKINGS)}`} />
+          <View style={{ flex: 1, gap: 4 }}>
+            <T variant="heading">الحجوزات المجانية</T>
+            <T color={colors.textMuted} style={{ fontSize: 13.5, lineHeight: 22 }}>
+              {left > 0
+                ? `باقي لكم ${ar(left)} حجوزات مجانية عبر التطبيق، بعدها يبدأ الاشتراك الشهري.`
+                : 'انتهت الحجوزات المجانية. فعّلوا الاشتراك لتستمر صفحتكم في الظهور.'}
+            </T>
+          </View>
+        </Card>
+
+        <View style={styles.grid}>
+          <Stat icon="eye-outline" label="مشاهدات هذا الشهر" value={ar("1,240")} />
+          <Stat icon="chatbubbles-outline" label="طلبات جديدة" value={ar(fresh.length)} />
+          <Stat icon="star-outline" label={`التقييم (${ar(count)})`} value={formatRating(rating)} />
+          <Stat icon="time-outline" label="متوسط وقت الرد" value="ساعتان" small />
         </View>
-        <Badge label="صفحة مفعّلة" icon="checkmark-circle" />
-      </Row>
 
-      <Card style={warn ? { borderColor: colors.gold, backgroundColor: colors.goldSoft } : undefined}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <T variant="heading">الحجوزات المجانية</T>
-          <T variant="label" color={warn ? colors.warning : colors.primary}>
-            {ar(used)} من {ar(FREE_BOOKINGS)}
+        <View style={{ gap: 12 }}>
+          <SectionHeader title="طلبات جديدة" action="عرض الكل" onAction={() => router.push('/leads')} />
+          {fresh.length ? fresh.map((l) => <LeadCard key={l.id} lead={l} onQuote={() => quoteLead(l.id)} />) : <T color={colors.textMuted}>لا توجد طلبات جديدة الآن.</T>}
+        </View>
+
+        <View style={styles.agreement}>
+          <Row gap={8}>
+            <Ionicons name="shield-checkmark" size={20} color={colors.rose} />
+            <T variant="heading" color={colors.rose}>
+              تذكير بالاتفاقية
+            </T>
+          </Row>
+          <T color={colors.roseText} style={{ fontSize: 13.5, lineHeight: 22 }}>
+            أتمّوا اتفاقاتكم مع العرسان عبر التطبيق. التواصل خارجه لتجنّب المنصة يؤدي إلى حذف الحساب وكل الصور والتقييمات نهائيًا. ولا تنشروا صور أشخاص، خاصة النساء، دون موافقتهم.
           </T>
-        </Row>
-        <Progress value={used / FREE_BOOKINGS} color={warn ? colors.gold : colors.primary} />
-        <T variant="caption" color={colors.textMuted}>
-          {left > 0
-            ? `باقي لكم ${ar(left)} حجوزات مجانية عبر التطبيق، بعدها يبدأ الاشتراك الشهري.`
-            : 'انتهت الحجوزات المجانية. فعّلوا الاشتراك لتستمر صفحتكم في الظهور.'}
-        </T>
-      </Card>
+        </View>
 
-      <Row gap={space.sm}>
-        <Stat icon="eye" label="مشاهدات الصفحة" value={ar(1240)} />
-        <Stat icon="chatbubbles" label="طلبات جديدة" value={ar(3)} />
-      </Row>
-      <Row gap={space.sm}>
-        <Stat icon="star" label="التقييم" value={`${formatRating(rating)} (${ar(count)})`} />
-        <Stat icon="time" label="متوسط وقت الرد" value="٢ ساعة" />
-      </Row>
-
-      <Card style={{ backgroundColor: colors.burgundySoft, borderColor: colors.burgundySoft }}>
-        <Row gap={space.sm}>
-          <Ionicons name="shield-checkmark" size={20} color={colors.burgundy} />
-          <T variant="heading">تذكير بالاتفاقية</T>
-        </Row>
-        <T variant="caption">
-          أتمّوا اتفاقاتكم مع العرسان عبر التطبيق. التواصل خارجه لتجنّب المنصة يؤدي إلى حذف الحساب نهائيًا. ولا تنشروا صور أشخاص دون موافقتهم.
-        </T>
-      </Card>
-
-      <Button title="عرض صفحتي كما يراها العرسان" kind="secondary" icon="eye" onPress={() => router.push(`/vendor/${vendor.id}`)} />
-      <Button
-        title="تسجيل الخروج"
-        kind="ghost"
-        icon="log-out"
-        onPress={() => {
-          signOut();
-          router.replace('/');
-        }}
-      />
+        <Button title="عرض صفحتي كما يراها العرسان" kind="outline" icon="eye-outline" onPress={() => router.push(`/vendor/${vendor.id}`)} />
+        <View style={{ height: 8 }} />
+      </View>
     </Screen>
   );
 }
 
-function Stat({ icon, label, value }: { icon: 'eye' | 'chatbubbles' | 'star' | 'time'; label: string; value: string }) {
+function Stat({ icon, label, value, small }: { icon: React.ComponentProps<typeof Ionicons>['name']; label: string; value: string; small?: boolean }) {
   return (
-    <Card style={{ flex: 1, gap: 4 }}>
-      <Ionicons name={icon} size={18} color={colors.gold} />
-      <T variant="heading">{value}</T>
+    <Card style={{ width: '47.8%', gap: 2 }}>
+      <Ionicons name={icon} size={20} color={colors.gold} />
+      <T style={{ fontFamily: fonts.display, fontSize: small ? 24 : 30, lineHeight: 42 }}>{value}</T>
       <T variant="caption" color={colors.textMuted}>
         {label}
       </T>
     </Card>
   );
 }
+
+const styles = StyleSheet.create({
+  header: { backgroundColor: colors.primary, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 64, overflow: 'hidden' },
+  logo: { padding: 3, borderRadius: 30, borderWidth: 1.5, borderColor: colors.gold },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  agreement: { backgroundColor: colors.roseSoft, borderRadius: radius.lg, padding: 16, gap: 8, borderWidth: 1, borderColor: '#EBCFD5' },
+});
+

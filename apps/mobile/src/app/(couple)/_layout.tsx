@@ -1,27 +1,25 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/tabs';
+import { tabBarOptions } from '../../components/TabBar';
 import { useStore } from '../../state/AppStore';
-import { colors, fonts } from '../../theme';
+import { colors } from '../../theme';
+
+type IconName = React.ComponentProps<typeof Ionicons>['name'];
+const icon = (on: IconName, off: IconName) => ({ color, focused, size }: { color: unknown; focused: boolean; size: number }) => (
+  <Ionicons name={focused ? on : off} color={color as string} size={size - 2} />
+);
 
 export default function CoupleTabs() {
   const { session } = useStore();
   if (session?.kind !== 'couple') return <Redirect href="/" />;
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 16 },
-        tabBarItemStyle: { paddingTop: 4 },
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border, minHeight: 60 },
-      }}
-    >
-      <Tabs.Screen name="home" options={{ title: 'الرئيسية', tabBarIcon: ({ color, size }) => <Ionicons name="home" color={color as string} size={size} /> }} />
-      <Tabs.Screen name="favorites" options={{ title: 'المفضلة', tabBarIcon: ({ color, size }) => <Ionicons name="heart" color={color as string} size={size} /> }} />
-      <Tabs.Screen name="planning" options={{ title: 'التخطيط', tabBarIcon: ({ color, size }) => <Ionicons name="list" color={color as string} size={size} /> }} />
-      <Tabs.Screen name="account" options={{ title: 'حسابي', tabBarIcon: ({ color, size }) => <Ionicons name="person" color={color as string} size={size} /> }} />
+    <Tabs screenOptions={tabBarOptions(colors.primary)}>
+      <Tabs.Screen name="home" options={{ title: 'الرئيسية', tabBarIcon: icon('home', 'home-outline') }} />
+      <Tabs.Screen name="favorites" options={{ title: 'المفضلة', tabBarIcon: icon('heart', 'heart-outline') }} />
+      <Tabs.Screen name="planning" options={{ title: 'التخطيط', tabBarIcon: icon('clipboard', 'clipboard-outline') }} />
+      <Tabs.Screen name="guests" options={{ title: 'الضيوف', tabBarIcon: icon('people', 'people-outline') }} />
+      <Tabs.Screen name="account" options={{ title: 'حسابي', tabBarIcon: icon('person', 'person-outline') }} />
     </Tabs>
   );
 }

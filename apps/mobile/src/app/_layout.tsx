@@ -5,6 +5,8 @@ import {
   IBMPlexSansArabic_700Bold,
   useFonts,
 } from '@expo-google-fonts/ibm-plex-sans-arabic';
+import { Amiri_400Regular, Amiri_700Bold } from '@expo-google-fonts/amiri';
+import { ArefRuqaa_700Bold } from '@expo-google-fonts/aref-ruqaa';
 import { LocaleProvider, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, I18nManager, Platform, View } from 'react-native';
@@ -44,6 +46,9 @@ export default function RootLayout() {
     IBMPlexSansArabic_500Medium,
     IBMPlexSansArabic_600SemiBold,
     IBMPlexSansArabic_700Bold,
+    Amiri_400Regular,
+    Amiri_700Bold,
+    ArefRuqaa_700Bold,
   });
   if (!fontsLoaded) return null;
   return (

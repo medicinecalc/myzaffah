@@ -2,6 +2,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Image, View } from 'react-native';
+import { AuthShell } from '../../components/AuthShell';
 import { Button, Card, Checkbox, Chip, Empty, Field, Header, Row, Screen, T } from '../../components/ui';
 import { CATEGORIES } from '../../data/categories';
 import { REGIONS, citiesIn } from '../../data/regions';
@@ -31,7 +32,7 @@ export default function VendorApply() {
         <Empty icon="hourglass" title="استلمنا طلبكم" body="يراجع فريقنا السجل التجاري وصور الأعمال، وتصلكم رسالة عند تفعيل صفحتكم." />
         <Button
           title="تجربة لوحة التحكم (نسخة تجريبية)"
-          kind="secondary"
+          kind="outline"
           onPress={() => {
             signInVendor('flor-1', 'demo');
             router.replace('/dashboard');
@@ -49,8 +50,7 @@ export default function VendorApply() {
   const valid = business.trim() && cats.length && cr.trim() && short.trim() && photos.length >= 3 && agree && photoRule;
 
   return (
-    <Screen>
-      <Header title="طلب انضمام مقدم خدمة" onBack={() => router.back()} />
+    <AuthShell eyebrow="لمقدمي الخدمات" title="انضموا إلى myzaffah" body="يراجع فريقنا كل طلب قبل نشر الصفحة. أول ٢٠ حجزًا عبر التطبيق مجانًا.">
       <Field label="اسم النشاط التجاري" value={business} onChangeText={setBusiness} placeholder="مثال: زهور الياسمين" />
 
       <Card>
@@ -110,11 +110,11 @@ export default function VendorApply() {
             <Image key={u} source={{ uri: u }} style={{ width: 72, height: 72, borderRadius: radius.sm }} />
           ))}
         </Row>
-        <Button title={`إضافة صور (${ar(photos.length)})`} kind="secondary" icon="images" onPress={pick} />
+        <Button title={`إضافة صور (${ar(photos.length)})`} kind="outline" icon="images" onPress={pick} />
       </Card>
 
-      <Card style={{ backgroundColor: colors.burgundySoft, borderColor: colors.burgundySoft }}>
-        <T variant="heading">اتفاقية مقدمي الخدمات</T>
+      <Card style={{ backgroundColor: colors.roseSoft, borderColor: '#EBCFD5' }}>
+        <T variant="heading" color={colors.rose}>اتفاقية مقدمي الخدمات</T>
         <T variant="caption">
           • يُمنع التواصل مع العرسان الذين تعرّفتم عليهم عبر التطبيق لإتمام الاتفاق خارجه. المخالفة تؤدي إلى حذف الحساب وكل الصور والتقييمات، ومنع التسجيل مرة أخرى.
         </T>
@@ -125,13 +125,13 @@ export default function VendorApply() {
       </Card>
 
       <View style={{ gap: space.sm }}>
-        <Button title="إرسال الطلب" icon="send" disabled={!valid} onPress={submitApplication} />
+        <Button title="إرسال الطلب" icon="send" kind="gold" disabled={!valid} onPress={submitApplication} />
         {!valid ? (
           <T variant="caption" color={colors.textMuted} center>
             أكملوا كل الحقول وأضيفوا ٣ صور ووافقوا على الاتفاقية
           </T>
         ) : null}
       </View>
-    </Screen>
+    </AuthShell>
   );
 }

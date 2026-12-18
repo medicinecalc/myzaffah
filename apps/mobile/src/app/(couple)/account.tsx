@@ -1,26 +1,56 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { View } from 'react-native';
-import { Button, Card, Chip, Row, Screen, T } from '../../components/ui';
+import { StyleSheet, View } from 'react-native';
+import { StarPattern } from '../../components/Pattern';
+import { Button, Card, Chip, PageTitle, Row, Screen, T, Tag } from '../../components/ui';
 import { EVENT_TYPES } from '../../data/planning';
 import { REGIONS, cityById, citiesIn } from '../../data/regions';
+import { ar, formatGregorian } from '../../lib/format';
 import { useStore } from '../../state/AppStore';
-import { colors, space } from '../../theme';
+import { colors, fonts, radius, shadow } from '../../theme';
 
 export default function Account() {
-  const { session, wedding, region, setRegion, saveWedding, signOut } = useStore();
+  const { session, wedding, region, setRegion, saveWedding, signOut, chats, getVendor } = useStore();
   if (session?.kind !== 'couple') return null;
+  const initial = (session.name || 'ع').trim().charAt(0);
+  const threads = Object.keys(chats).map(getVendor).filter((v) => v !== undefined);
   return (
     <Screen>
-      <T variant="title">حسابي</T>
-      <Card>
-        <T variant="heading">{session.name || 'العرسان'}</T>
-        <T color={colors.textMuted}>{session.contact}</T>
-      </Card>
+      <PageTitle title="حسابي" />
+      <View style={styles.profile}>
+        <StarPattern id="account" opacity={0.1} />
+        <View style={styles.avatar}>
+          <T style={{ fontFamily: fonts.display, fontSize: 26, lineHeight: 36 }} color={colors.primary}>
+            {initial}
+          </T>
+        </View>
+        <View style={{ flex: 1 }}>
+          <T variant="section" color="#FAF6EE">
+            {session.name || 'العرسان'}
+          </T>
+          <T variant="caption" color={colors.onPrimaryMuted}>
+            {ar(session.contact)}
+          </T>
+        </View>
+      </View>
 
-      <Card>
-        <T variant="heading">الدولة</T>
+      {threads.length ? (
+        <Card style={{ gap: 10 }}>
+          <T variant="heading">المحادثات</T>
+          {threads.map((v) => (
+            <Row key={v.id} gap={10}>
+              <Ionicons name="chatbubble-ellipses-outline" size={20} color={colors.primary} />
+              <T style={{ flex: 1 }}>{v.name}</T>
+              <Button title="فتح" kind="ghost" small onPress={() => router.push(`/chat/${v.id}`)} />
+            </Row>
+          ))}
+        </Card>
+      ) : null}
+
+      <Card style={{ gap: 12 }}>
+        <T variant="heading">الدولة والمدينة</T>
         <T variant="caption" color={colors.textMuted}>
-          تغيير الدولة يغيّر مقدمي الخدمات والعملة وأسلوب التحية.
+          تغيير الدولة يغيّر مقدمي الخدمات والعملة ولهجة التحية.
         </T>
         <Row style={{ flexWrap: 'wrap' }}>
           {REGIONS.map((r) => (
@@ -45,25 +75,50 @@ export default function Account() {
       </Card>
 
       {wedding ? (
-        <Card>
+        <Card style={{ gap: 10 }}>
           <T variant="heading">فرحنا</T>
-          <T color={colors.textMuted}>المناسبات: {wedding.events.map((e) => EVENT_TYPES.find((x) => x.id === e)?.name).join('، ')}</T>
-          <T color={colors.textMuted}>القاعات: {wedding.halls === 'separate' ? 'منفصلة للرجال والنساء' : 'معًا'}</T>
-          <Button title="تعديل معلومات الفرح" kind="secondary" icon="create" onPress={() => router.push('/auth/onboarding')} />
+          <Info icon="calendar-outline" text={wedding.date ? formatGregorian(new Date(wedding.date)) : 'لم نحدد التاريخ بعد'} />
+          <Info icon="sparkles-outline" text={wedding.events.map((e) => EVENT_TYPES.find((x) => x.id === e)?.name).join('، ')} />
+          <Info icon="people-outline" text={wedding.halls === 'separate' ? 'قسم للرجال وقسم للنساء' : 'الحفل معًا (غير منفصل)'} />
+          <Button title="تعديل معلومات الفرح" kind="outline" icon="create-outline" small onPress={() => router.push('/auth/onboarding')} />
         </Card>
       ) : null}
 
-      <View style={{ gap: space.sm }}>
-        <Button
-          title="تسجيل الخروج"
-          kind="danger"
-          icon="log-out"
-          onPress={() => {
-            signOut();
-            router.replace('/');
-          }}
-        />
-      </View>
+      <Card style={{ gap: 8 }}>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <T variant="heading">الإضافات</T>
+          <Tag label="التصفح مجاني" tone="green" />
+        </Row>
+        <T variant="caption" color={colors.textMuted} style={{ fontSize: 13 }}>
+          تصفح مقدمي الخدمات مجاني دائمًا. تدفعون فقط مقابل إضافات مثل إرسال الدعوات عبر واتساب.
+        </T>
+      </Card>
+
+      <Button
+        title="تسجيل الخروج"
+        kind="danger"
+        icon="log-out-outline"
+        onPress={() => {
+          signOut();
+          router.replace('/');
+        }}
+      />
     </Screen>
   );
 }
+
+function Info({ icon, text }: { icon: React.ComponentProps<typeof Ionicons>['name']; text: string }) {
+  return (
+    <Row gap={10}>
+      <Ionicons name={icon} size={18} color={colors.gold} />
+      <T color={colors.body} style={{ flex: 1, fontSize: 14 }}>
+        {text}
+      </T>
+    </Row>
+  );
+}
+
+const styles = StyleSheet.create({
+  profile: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.primary, borderRadius: radius.xxl, padding: 18, overflow: 'hidden', ...shadow },
+  avatar: { width: 58, height: 58, borderRadius: 29, backgroundColor: colors.goldSoft, borderWidth: 2, borderColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
+});

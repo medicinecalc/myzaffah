@@ -1,7 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Badge, Button, Card, Checkbox, Chip, Cover, Field, Row, Screen, T } from '../../components/ui';
+import { Button, Card, Checkbox, Chip, Field, PageTitle, Photo, Row, Screen, T, Tag } from '../../components/ui';
 import { categoryById } from '../../data/categories';
 import { ar } from '../../lib/format';
 import { useStore } from '../../state/AppStore';
@@ -33,7 +33,7 @@ export default function Storefront() {
 
   return (
     <Screen>
-      <T variant="title">صفحتي</T>
+      <PageTitle title="صفحتي" subtitle="ما يراه العرسان عنكم في القائمة وفي صفحتكم" />
 
       <Card>
         <T variant="heading">الوصف القصير</T>
@@ -69,14 +69,14 @@ export default function Storefront() {
           <Chip label="نعم، يظهر أشخاص" selected={showsPeople === true} onPress={() => setShowsPeople(true)} />
         </Row>
         {showsPeople ? (
-          <View style={{ backgroundColor: colors.burgundySoft, padding: space.md, borderRadius: radius.md, gap: space.sm }}>
+          <View style={{ backgroundColor: colors.roseSoft, padding: space.md, borderRadius: radius.md, gap: space.sm }}>
             <T variant="caption">
               يُمنع نشر صور أشخاص، خاصة النساء، دون موافقتهم. المخالفة قد تؤدي إلى حظر الحساب.
             </T>
             <Checkbox checked={consent} onPress={() => setConsent((c) => !c)} label="لدي موافقة كل من يظهر في هذه الصورة على نشرها" />
           </View>
         ) : null}
-        <Button title="اختيار من الجهاز" icon="cloud-upload" disabled={!canUpload} onPress={upload} />
+        <Button title="اختيار من الجهاز" icon="cloud-upload-outline" kind="dashed" disabled={!canUpload} onPress={upload} />
         <T variant="caption" color={colors.textMuted}>
           يراجع فريقنا كل صورة قبل ظهورها للعرسان.
         </T>
@@ -88,8 +88,8 @@ export default function Storefront() {
           <Row style={{ flexWrap: 'wrap' }}>
             {uploads.map((u) => (
               <View key={u.id} style={{ width: 90, gap: 4 }}>
-                <Cover tone={u.tone} uri={u.kind === 'photo' ? u.uri : undefined} video={u.kind === 'video'} style={{ width: 90, height: 90 }} />
-                <Badge label={u.status === 'pending' ? 'قيد المراجعة' : 'منشورة'} tone={u.status === 'pending' ? 'gold' : 'green'} />
+                <Photo seed={u.seed} uri={u.kind === 'photo' ? u.uri : undefined} video={u.kind === 'video'} style={{ width: 90, height: 90 }} />
+                <Tag label={u.status === 'pending' ? 'قيد المراجعة' : 'منشورة'} tone={u.status === 'pending' ? 'gold' : 'green'} />
               </View>
             ))}
           </Row>
@@ -100,7 +100,7 @@ export default function Storefront() {
         <T variant="heading">المعرض الحالي ({ar(vendor.media.length)})</T>
         <Row style={{ flexWrap: 'wrap' }}>
           {vendor.media.map((m) => (
-            <Cover key={m.id} tone={m.tone} uri={m.uri} icon={cat?.icon} video={m.kind === 'video'} style={{ width: 90, height: 90 }} />
+            <Photo key={m.id} seed={m.seed} uri={m.uri} icon={cat?.icon} video={m.kind === 'video'} rounded={12} style={{ width: 96, height: 96 }} />
           ))}
         </Row>
       </Card>

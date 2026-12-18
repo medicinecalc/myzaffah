@@ -2,15 +2,16 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { FlatList, Image, Pressable, Share, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ReviewItem } from '../../components/ReviewItem';
-import { Badge, Button, Card, Checkbox, Cover, Empty, Row, Stars, T } from '../../components/ui';
+import { Button, Card, Checkbox, Empty, Photo, Progress, Row, Stars, T, Tag } from '../../components/ui';
+import type { MediaItem } from '../../data/vendors';
 import { categoryById } from '../../data/categories';
 import { cityById, regionById } from '../../data/regions';
 import { ar, formatPrice, formatRating } from '../../lib/format';
 import { useStore } from '../../state/AppStore';
-import { colors, fonts, radius, space } from '../../theme';
+import { colors, fonts, radius } from '../../theme';
 
 type Tab = 'work' | 'couples' | 'reviews' | 'packages';
 
@@ -21,15 +22,23 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'packages', label: 'الباقات' },
 ];
 
+/** Share of 5, 4, 3, 2 and 1 star reviews, estimated from the average until the API sends real counts. */
+function distribution(r: number): number[] {
+  const five = Math.min(0.92, Math.max(0.2, (r - 3.6) * 0.7));
+  const four = (1 - five) * 0.68;
+  const three = (1 - five - four) * 0.6;
+  const two = (1 - five - four - three) * 0.6;
+  return [five, four, three, two, 1 - five - four - three - two];
+}
+
 export default function VendorPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const store = useStore();
   const vendor = store.getVendor(id);
   const { width } = useWindowDimensions();
-  const galleryW = Math.min(width, 520);
+  const pageW = Math.min(width, 520);
   const [index, setIndex] = useState(0);
   const [tab, setTab] = useState<Tab>('work');
-  const [requested, setRequested] = useState(false);
   const [consent, setConsent] = useState(false);
 
   if (!vendor) return <Empty icon="alert-circle" title="مقدم الخدمة غير موجود" />;
@@ -41,9 +50,11 @@ export default function VendorPage() {
   const reviews = store.reviewsFor(vendor.id);
   const saved = store.favorites.includes(vendor.id);
   const isCouple = store.session?.kind === 'couple';
+  const requested = store.quoteRequests.includes(vendor.id);
   const myReview = store.myReviewFor(vendor.id);
   // Pending photos are only visible to the couple who uploaded them (on this device).
   const couplePhotos = store.couplePhotos.filter((p) => p.vendorId === vendor.id && (p.status === 'approved' || isCouple));
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/home'));
 
   const uploadCouplePhoto = async () => {
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
@@ -53,189 +64,257 @@ export default function VendorPage() {
     }
   };
 
+  const gap = 8;
+  const inner = pageW - 40;
+  const cell = (inner - gap * 2) / 3;
+  const thumb = (m: MediaItem, size: number) => (
+    <Photo key={m.id} uri={m.uri} seed={m.seed} icon={cat?.icon} video={m.kind === 'video'} rounded={12} style={{ width: size, height: size }} />
+  );
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
-        {/* Swipeable photo and video gallery */}
-        <View style={{ width: galleryW, alignSelf: 'center' }}>
-          <FlatList
-            data={vendor.media}
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            keyExtractor={(m) => m.id}
-            onMomentumScrollEnd={(e) => setIndex(Math.round(Math.abs(e.nativeEvent.contentOffset.x) / galleryW))}
-            onScroll={(e) => setIndex(Math.round(Math.abs(e.nativeEvent.contentOffset.x) / galleryW))}
-            scrollEventThrottle={64}
-            renderItem={({ item }) => (
-              <Cover tone={item.tone} uri={item.uri} icon={cat?.icon} video={item.kind === 'video'} rounded={0} style={{ width: galleryW, height: 280 }} />
-            )}
-          />
-          <View style={styles.dots}>
-            {vendor.media.map((m, i) => (
-              <View key={m.id} style={[styles.dot, i === index && styles.dotActive]} />
-            ))}
-          </View>
-          <View style={styles.topBar}>
-            <Pressable onPress={() => router.back()} style={styles.roundBtn} accessibilityLabel="رجوع">
-              <Ionicons name="arrow-forward" size={20} color={colors.text} />
-            </Pressable>
-            <T variant="caption" color="#fff" style={styles.counter}>
-              {ar(index + 1)} / {ar(vendor.media.length)}
-            </T>
-            {isCouple ? (
-              <Pressable onPress={() => store.toggleFavorite(vendor.id)} style={styles.roundBtn} accessibilityLabel="حفظ في المفضلة">
-                <Ionicons name={saved ? 'heart' : 'heart-outline'} size={20} color={saved ? colors.burgundy : colors.text} />
-              </Pressable>
-            ) : (
-              <View style={{ width: 38 }} />
-            )}
-          </View>
-        </View>
-
-        <View style={{ padding: space.lg, gap: space.sm }}>
-          <Row gap={space.sm} style={{ flexWrap: 'wrap' }}>
-            <Badge label={cat?.name ?? ''} icon={cat?.icon} />
-            <Badge label={city?.name ?? ''} icon="location" tone="grey" />
-            {vendor.womenOnlyStaff ? <Badge label="طاقم نسائي" icon="woman" tone="red" /> : null}
-          </Row>
-          <T variant="title">{vendor.name}</T>
-          <Row gap={6}>
-            <Stars value={rating} size={16} />
-            <T variant="label" style={{ fontFamily: fonts.semibold }}>
-              {formatRating(rating)}
-            </T>
-            <T variant="caption" color={colors.textMuted}>
-              ({ar(count)} تقييم)
-            </T>
-          </Row>
-          <T color={colors.textMuted}>{vendor.short}</T>
-          <T variant="label" color={colors.gold}>
-            يبدأ من {formatPrice(vendor.priceFrom, currency)}
-          </T>
-          {vendor.travelKm ? (
-            <T variant="caption" color={colors.textMuted}>
-              يخدم حتى مسافة {ar(vendor.travelKm)} كم من {city?.name}
-            </T>
-          ) : null}
-          <T style={{ marginTop: space.sm }}>{vendor.about}</T>
-        </View>
-
-        {/* Tabs */}
-        <View style={styles.tabs}>
-          {TABS.map((t) => (
-            <Pressable key={t.id} onPress={() => setTab(t.id)} style={[styles.tab, tab === t.id && styles.tabActive]} accessibilityRole="tab" accessibilityState={{ selected: tab === t.id }}>
-              <T variant="label" color={tab === t.id ? colors.primary : colors.textMuted} style={tab === t.id ? { fontFamily: fonts.semibold } : undefined}>
-                {t.label}
-              </T>
-            </Pressable>
-          ))}
-        </View>
-
-        <View style={{ padding: space.lg, gap: space.md }}>
-          {tab === 'work' ? (
-            <View style={styles.grid}>
-              {vendor.media.map((m) => (
-                <Cover key={m.id} tone={m.tone} uri={m.uri} icon={cat?.icon} video={m.kind === 'video'} style={styles.thumb} />
-              ))}
+      <FlatList
+        data={[0]}
+        keyExtractor={() => 'page'}
+        contentContainerStyle={{ paddingBottom: 120 }}
+        showsVerticalScrollIndicator={false}
+        renderItem={() => (
+          <View style={{ width: pageW, alignSelf: 'center' }}>
+            {/* Swipeable photo and video gallery */}
+            <View>
+              <FlatList
+                data={vendor.media}
+                horizontal
+                pagingEnabled
+                showsHorizontalScrollIndicator={false}
+                keyExtractor={(m) => m.id}
+                onScroll={(e) => setIndex(Math.round(Math.abs(e.nativeEvent.contentOffset.x) / pageW))}
+                scrollEventThrottle={64}
+                renderItem={({ item }) => (
+                  <Photo uri={item.uri} seed={item.seed} icon={cat?.icon} video={item.kind === 'video'} rounded={0} style={{ width: pageW, height: 380 }} />
+                )}
+              />
+              <View style={styles.topBar}>
+                <Pressable onPress={goBack} style={styles.roundBtn} accessibilityLabel="رجوع">
+                  <Ionicons name="arrow-forward" size={20} color={colors.text} />
+                </Pressable>
+                <Row gap={8}>
+                  <Pressable
+                    onPress={() => Share.share({ message: `${vendor.name} على myzaffah` }).catch(() => {})}
+                    style={styles.roundBtn}
+                    accessibilityLabel="مشاركة"
+                  >
+                    <Ionicons name="share-outline" size={19} color={colors.text} />
+                  </Pressable>
+                  {isCouple ? (
+                    <Pressable onPress={() => store.toggleFavorite(vendor.id)} style={styles.roundBtn} accessibilityLabel="حفظ في المفضلة">
+                      <Ionicons name={saved ? 'heart' : 'heart-outline'} size={20} color={saved ? colors.rose : colors.text} />
+                    </Pressable>
+                  ) : null}
+                </Row>
+              </View>
+              <View style={styles.counter}>
+                <T variant="caption" color="#fff" style={{ fontSize: 12 }}>
+                  {ar(index + 1)} / {ar(vendor.media.length)} · اسحبوا للمزيد
+                </T>
+              </View>
             </View>
-          ) : null}
 
-          {tab === 'couples' ? (
-            <>
-              <T color={colors.textMuted}>صور من أعمال {vendor.name} رفعها العرسان. نراجع كل صورة قبل نشرها.</T>
-              {couplePhotos.length ? (
-                <View style={styles.grid}>
-                  {couplePhotos.map((p) => (
-                    <View key={p.id} style={styles.thumb}>
-                      <Image source={{ uri: p.uri }} style={[StyleSheet.absoluteFill, { borderRadius: radius.md }]} />
-                      {p.status === 'pending' ? (
-                        <View style={styles.pending}>
-                          <T variant="caption" color="#fff">
-                            قيد المراجعة
-                          </T>
+            <View style={styles.sheet}>
+              <Row gap={6} style={{ flexWrap: 'wrap' }}>
+                <Tag label={cat?.name ?? ''} icon={cat?.icon} />
+                {vendor.womenOnlyStaff ? <Tag label="طاقم نسائي" icon="woman-outline" tone="pink" /> : null}
+                <Tag label="موثّق" icon="shield-checkmark-outline" tone="gold" />
+              </Row>
+              <T variant="display">{vendor.name}</T>
+              <Row gap={8}>
+                <Stars value={rating} size={16} />
+                <T variant="label" weight="bold">
+                  {formatRating(rating)}
+                </T>
+                <T variant="caption" color={colors.textMuted} style={{ fontSize: 13 }}>
+                  ({ar(count)} تقييم) · {city?.name}
+                </T>
+              </Row>
+              <T color={colors.body}>{vendor.about}</T>
+
+              <Row gap={10} style={{ marginTop: 4 }}>
+                <Fact label="يبدأ من" value={formatPrice(vendor.priceFrom, currency)} />
+                <Fact label="يخدم حتى" value={vendor.travelKm ? `${ar(vendor.travelKm)} كم` : 'في موقعه'} />
+                <Fact label="متوسط الرد" value="ساعتان" />
+              </Row>
+
+              {/* Tabs */}
+              <View style={styles.tabs}>
+                {TABS.map((t) => {
+                  const on = tab === t.id;
+                  return (
+                    <Pressable key={t.id} onPress={() => setTab(t.id)} style={[styles.tab, on && styles.tabActive]} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+                      <T variant="label" color={on ? colors.primary : colors.textMuted} style={{ fontSize: 14, fontFamily: on ? fonts.semibold : fonts.medium }}>
+                        {t.label}
+                      </T>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              {tab === 'work' ? (
+                <View style={{ gap }}>
+                  <Row gap={gap} style={{ alignItems: 'flex-start' }}>
+                    {vendor.media[0] ? thumb(vendor.media[0], cell * 2 + gap) : null}
+                    <View style={{ gap }}>{vendor.media.slice(1, 3).map((m) => thumb(m, cell))}</View>
+                  </Row>
+                  <Row gap={gap} style={{ flexWrap: 'wrap' }}>
+                    {vendor.media.slice(3).map((m) => thumb(m, cell))}
+                  </Row>
+                </View>
+              ) : null}
+
+              {tab === 'couples' ? (
+                <View style={{ gap: 14 }}>
+                  <T color={colors.textMuted} style={{ fontSize: 14 }}>
+                    صور من أعمال {vendor.name} رفعها العرسان. نراجع كل صورة قبل نشرها.
+                  </T>
+                  {couplePhotos.length ? (
+                    <Row gap={gap} style={{ flexWrap: 'wrap' }}>
+                      {couplePhotos.map((p) => (
+                        <View key={p.id} style={{ width: cell, height: cell, borderRadius: 12, overflow: 'hidden' }}>
+                          <Image source={{ uri: p.uri }} style={StyleSheet.absoluteFill} />
+                          {p.status === 'pending' ? (
+                            <View style={styles.pending}>
+                              <T variant="caption" color="#fff" style={{ fontSize: 11 }}>
+                                قيد المراجعة
+                              </T>
+                            </View>
+                          ) : null}
                         </View>
-                      ) : null}
+                      ))}
+                    </Row>
+                  ) : (
+                    <Empty icon="images-outline" title="لا توجد صور من العرسان بعد" body="كونوا أول من يشارك صورة من فرحه." />
+                  )}
+                  {isCouple ? (
+                    <View style={{ gap: 12 }}>
+                      <Checkbox
+                        checked={consent}
+                        onPress={() => setConsent((c) => !c)}
+                        label="أؤكد أن الصورة من مناسبتي، وأن كل من يظهر فيها، خاصة النساء، موافق على نشرها"
+                      />
+                      <Button title="أضيفوا صورة من فرحكم" icon="cloud-upload-outline" kind="dashed" disabled={!consent} onPress={uploadCouplePhoto} />
                     </View>
+                  ) : null}
+                </View>
+              ) : null}
+
+              {tab === 'reviews' ? (
+                <View style={{ gap: 14 }}>
+                  <Card style={{ flexDirection: 'row', gap: 18, alignItems: 'center' }}>
+                    <View style={{ alignItems: 'center', gap: 2 }}>
+                      <T style={{ fontFamily: fonts.display, fontSize: 44, lineHeight: 56 }}>{formatRating(rating)}</T>
+                      <Stars value={rating} size={12} />
+                      <T variant="caption" color={colors.textMuted}>
+                        {ar(count)} تقييم
+                      </T>
+                    </View>
+                    <View style={{ flex: 1, gap: 5 }}>
+                      {distribution(rating).map((share, i) => (
+                        <Row key={i} gap={8}>
+                          <T variant="caption" style={{ width: 10 }}>
+                            {ar(5 - i)}
+                          </T>
+                          <View style={{ flex: 1 }}>
+                            <Progress value={share} />
+                          </View>
+                        </Row>
+                      ))}
+                    </View>
+                  </Card>
+                  {isCouple ? (
+                    <Button title={myReview ? 'تعديل تقييمي' : 'قيّموا هذا المقدم'} icon="star-outline" kind="outline" onPress={() => router.push(`/review/${vendor.id}`)} />
+                  ) : null}
+                  {reviews.map((r) => (
+                    <ReviewItem key={r.id} review={r} />
                   ))}
                 </View>
-              ) : (
-                <Empty icon="images" title="لا توجد صور من العرسان بعد" />
-              )}
-              {isCouple ? (
-                <Card>
-                  <T variant="heading">أضيفوا صورة من فرحكم</T>
-                  <Checkbox
-                    checked={consent}
-                    onPress={() => setConsent((c) => !c)}
-                    label="أؤكد أن الصورة من مناسبتي، وأن كل من يظهر فيها، خاصة النساء، موافق على نشرها"
-                  />
-                  <Button title="اختيار صورة" icon="cloud-upload" kind="secondary" disabled={!consent} onPress={uploadCouplePhoto} />
-                </Card>
               ) : null}
-            </>
-          ) : null}
 
-          {tab === 'reviews' ? (
-            <>
-              {isCouple ? (
-                <Button
-                  title={myReview ? 'تعديل تقييمي' : 'قيّموا هذا المقدم'}
-                  icon="star"
-                  kind="secondary"
-                  onPress={() => router.push(`/review/${vendor.id}`)}
-                />
+              {tab === 'packages' ? (
+                <View style={{ gap: 12 }}>
+                  {vendor.packages.map((p, i) => {
+                    const gold = i === vendor.packages.length - 1 && vendor.packages.length > 1;
+                    return (
+                      <Card key={p.name} style={gold ? { borderColor: colors.gold, borderWidth: 1.5, backgroundColor: '#FFFDF8' } : undefined}>
+                        <Row style={{ justifyContent: 'space-between' }}>
+                          <Row gap={8}>
+                            <T variant="heading">{p.name}</T>
+                            {gold ? <Tag label="الأكثر طلبًا" tone="gold" /> : null}
+                          </Row>
+                        </Row>
+                        <T style={{ fontFamily: fonts.display, fontSize: 24, lineHeight: 34 }} color={colors.goldText}>
+                          {formatPrice(p.price, currency)}
+                        </T>
+                        <T color={colors.textMuted} style={{ fontSize: 14 }}>
+                          {p.details}
+                        </T>
+                      </Card>
+                    );
+                  })}
+                </View>
               ) : null}
-              {reviews.map((r) => (
-                <ReviewItem key={r.id} review={r} />
-              ))}
-            </>
-          ) : null}
-
-          {tab === 'packages' ? (
-            vendor.packages.map((p) => (
-              <Card key={p.name}>
-                <Row style={{ justifyContent: 'space-between' }}>
-                  <T variant="heading">{p.name}</T>
-                  <T variant="label" color={colors.gold} style={{ fontFamily: fonts.semibold }}>
-                    {formatPrice(p.price, currency)}
-                  </T>
-                </Row>
-                <T color={colors.textMuted}>{p.details}</T>
-              </Card>
-            ))
-          ) : null}
-        </View>
-      </ScrollView>
+            </View>
+          </View>
+        )}
+      />
 
       {isCouple ? (
         <View style={styles.cta}>
-          {requested ? (
-            <Row gap={space.sm} style={{ justifyContent: 'center', flex: 1 }}>
-              <Ionicons name="checkmark-circle" size={20} color={colors.success} />
-              <T variant="label">أرسلنا طلبكم، وسيصلكم عرض السعر هنا</T>
-            </Row>
-          ) : (
-            <Button title="اطلب عرض سعر" icon="chatbubbles" style={{ flex: 1 }} onPress={() => setRequested(true)} />
-          )}
+          <View>
+            <T variant="caption" color={colors.textMuted}>
+              يبدأ من
+            </T>
+            <T style={{ fontFamily: fonts.display, fontSize: 20, lineHeight: 28 }}>{formatPrice(vendor.priceFrom, currency)}</T>
+          </View>
+          <Button
+            title={requested ? 'تم إرسال الطلب' : 'اطلبوا عرض سعر'}
+            icon={requested ? 'checkmark-circle' : undefined}
+            style={{ flex: 1 }}
+            disabled={requested}
+            onPress={() => {
+              store.requestQuote(vendor.id);
+              router.push(`/chat/${vendor.id}`);
+            }}
+          />
+          <Pressable onPress={() => router.push(`/chat/${vendor.id}`)} style={styles.chatBtn} accessibilityLabel="محادثة">
+            <Ionicons name="chatbubble-ellipses-outline" size={22} color={colors.primary} />
+          </Pressable>
         </View>
       ) : null}
     </SafeAreaView>
   );
 }
 
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.fact}>
+      <T variant="caption" color={colors.textMuted} style={{ fontSize: 11.5 }}>
+        {label}
+      </T>
+      <T variant="label" weight="semibold" numberOfLines={1} style={{ fontSize: 13.5 }}>
+        {value}
+      </T>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  dots: { position: 'absolute', bottom: 12, alignSelf: 'center', flexDirection: 'row', gap: 6 },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.5)' },
-  dotActive: { backgroundColor: '#fff', width: 18 },
-  topBar: { position: 'absolute', top: 12, start: 12, end: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  roundBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' },
-  counter: { backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 10, paddingVertical: 2, borderRadius: radius.pill, overflow: 'hidden' },
-  tabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.border, marginHorizontal: space.lg },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: space.md, borderBottomWidth: 2, borderBottomColor: 'transparent' },
-  tabActive: { borderBottomColor: colors.primary },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  thumb: { width: '31.8%', aspectRatio: 1, borderRadius: radius.md, overflow: 'hidden' },
+  topBar: { position: 'absolute', top: 14, start: 16, end: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  roundBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center', justifyContent: 'center' },
+  counter: { position: 'absolute', bottom: 42, start: 16, backgroundColor: 'rgba(0,0,0,0.5)', paddingHorizontal: 12, paddingVertical: 3, borderRadius: radius.pill },
+  sheet: { marginTop: -28, backgroundColor: colors.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingTop: 24, gap: 12 },
+  fact: { flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12, gap: 2 },
+  tabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.borderStrong, marginTop: 8, marginBottom: 4 },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: 12, borderBottomWidth: 2.5, borderBottomColor: 'transparent', marginBottom: -1 },
+  tabActive: { borderBottomColor: colors.gold },
   pending: { position: 'absolute', bottom: 0, start: 0, end: 0, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', paddingVertical: 2 },
   cta: {
     position: 'absolute',
@@ -243,10 +322,15 @@ const styles = StyleSheet.create({
     start: 0,
     end: 0,
     flexDirection: 'row',
-    padding: space.lg,
-    paddingBottom: space.xl,
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 22,
     backgroundColor: colors.surface,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopColor: colors.borderStrong,
   },
+  chatBtn: { width: 52, height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
 });
+

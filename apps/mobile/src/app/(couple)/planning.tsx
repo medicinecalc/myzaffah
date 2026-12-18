@@ -1,22 +1,27 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
-import { Card, Chip, Progress, Row, Screen, T } from '../../components/ui';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Ring, StarPattern } from '../../components/Pattern';
+import { Card, PageTitle, Progress, Row, Screen, Segmented, T, Tag } from '../../components/ui';
 import { CHECKLIST_TEMPLATE, EVENT_TYPES } from '../../data/planning';
 import { regionById } from '../../data/regions';
 import { ar, formatNumber, formatPrice, toWesternDigits } from '../../lib/format';
 import { useStore } from '../../state/AppStore';
-import { colors, fonts, radius, space } from '../../theme';
+import { colors, fonts, radius, shadow } from '../../theme';
 
 export default function Planning() {
   const [view, setView] = useState<'tasks' | 'budget'>('tasks');
   return (
     <Screen>
-      <T variant="title">التخطيط</T>
-      <Row>
-        <Chip label="قائمة المهام" icon="checkbox" selected={view === 'tasks'} onPress={() => setView('tasks')} />
-        <Chip label="الميزانية" icon="wallet" selected={view === 'budget'} onPress={() => setView('budget')} />
-      </Row>
+      <PageTitle title="التخطيط" subtitle="خطوة بخطوة حتى ليلة العمر" />
+      <Segmented
+        value={view}
+        onChange={setView}
+        options={[
+          { id: 'tasks', label: 'قائمة المهام', icon: 'checkbox-outline' },
+          { id: 'budget', label: 'الميزانية', icon: 'wallet-outline' },
+        ]}
+      />
       {view === 'tasks' ? <Tasks /> : <Budget />}
     </Screen>
   );
@@ -25,37 +30,40 @@ export default function Planning() {
 function Tasks() {
   const { wedding, checklistDone, toggleTask } = useStore();
   const events = wedding?.events ?? [];
-  const tasks = CHECKLIST_TEMPLATE.filter((t) => !t.event || events.includes(t.event));
+  const tasks = CHECKLIST_TEMPLATE.filter((t) => !t.event || events.length === 0 || events.includes(t.event));
   const done = tasks.filter((t) => checklistDone.includes(t.id)).length;
+  const next = tasks.find((t) => !checklistDone.includes(t.id));
   return (
     <>
-      <Card>
-        <Row style={{ justifyContent: 'space-between' }}>
+      <Card raised style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+        <Ring value={done} max={Math.max(1, tasks.length)} label={ar(done)} sub={`من ${ar(tasks.length)}`} size={86} />
+        <View style={{ flex: 1, gap: 4 }}>
           <T variant="heading">تقدّمكم</T>
-          <T variant="label" color={colors.primary}>
-            {ar(done)} من {ar(tasks.length)}
+          <T color={colors.textMuted} style={{ fontSize: 13.5, lineHeight: 22 }}>
+            {next ? `الخطوة التالية: ${next.title}` : 'أنجزتم كل المهام. مبروك مقدمًا!'}
           </T>
-        </Row>
-        <Progress value={tasks.length ? done / tasks.length : 0} />
+        </View>
       </Card>
-      {tasks.map((t) => {
-        const checked = checklistDone.includes(t.id);
-        const ev = EVENT_TYPES.find((e) => e.id === t.event);
-        return (
-          <Pressable key={t.id} onPress={() => toggleTask(t.id)} accessibilityRole="checkbox" accessibilityState={{ checked }}>
-            <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-              <Ionicons name={checked ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={checked ? colors.success : colors.border} />
-              <View style={{ flex: 1 }}>
-                <T style={checked ? { textDecorationLine: 'line-through', color: colors.textMuted } : undefined}>{t.title}</T>
-                <T variant="caption" color={colors.textMuted}>
-                  {monthsLabel(t.monthsBefore)}
-                  {ev ? ` · ${ev.name}` : ''}
-                </T>
+      <View style={{ gap: 10 }}>
+        {tasks.map((t) => {
+          const checked = checklistDone.includes(t.id);
+          const ev = EVENT_TYPES.find((e) => e.id === t.event);
+          return (
+            <Pressable key={t.id} onPress={() => toggleTask(t.id)} accessibilityRole="checkbox" accessibilityState={{ checked }} style={styles.task}>
+              <View style={[styles.check, checked && styles.checkOn]}>{checked ? <Ionicons name="checkmark" size={16} color="#fff" /> : null}</View>
+              <View style={{ flex: 1, gap: 4 }}>
+                <T style={[{ fontSize: 14.5, lineHeight: 23 }, checked && { textDecorationLine: 'line-through', color: colors.textMuted }]}>{t.title}</T>
+                <Row gap={6}>
+                  <T variant="caption" color={colors.textMuted}>
+                    {monthsLabel(t.monthsBefore)}
+                  </T>
+                  {ev ? <Tag label={ev.name} tone="gold" /> : null}
+                </Row>
               </View>
-            </Card>
-          </Pressable>
-        );
-      })}
+            </Pressable>
+          );
+        })}
+      </View>
     </>
   );
 }
@@ -67,26 +75,27 @@ function Budget() {
   const act = budget.reduce((s, b) => s + b.actual, 0);
   return (
     <>
-      <Card>
-        <T variant="heading">المجموع</T>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <T color={colors.textMuted}>المتوقع</T>
-          <T variant="label">{formatPrice(est, currency)}</T>
-        </Row>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <T color={colors.textMuted}>المدفوع</T>
-          <T variant="label" color={colors.primary}>
-            {formatPrice(act, currency)}
-          </T>
-        </Row>
-        <Progress value={est ? act / est : 0} color={act > est ? colors.danger : colors.primary} />
-      </Card>
+      <View style={styles.total}>
+        <StarPattern id="budget" opacity={0.1} />
+        <T variant="caption" color={colors.goldLight} style={{ fontSize: 13 }}>
+          الميزانية المتوقعة
+        </T>
+        <T style={{ fontFamily: fonts.display, fontSize: 34, lineHeight: 46 }} color="#FAF6EE">
+          {formatPrice(est, currency)}
+        </T>
+        <Progress value={est ? act / est : 0} track="rgba(255,255,255,0.15)" color={act > est ? '#E58A80' : colors.gold} />
+        <T variant="caption" color={colors.onPrimaryMuted}>
+          دفعتم {formatPrice(act, currency)} حتى الآن
+        </T>
+      </View>
       {budget.map((b) => (
-        <Card key={b.id}>
+        <Card key={b.id} style={{ gap: 10 }}>
           <Row style={{ justifyContent: 'space-between' }}>
             <Row gap={6}>
-              <T variant="heading">{b.title}</T>
-              {b.isPrivate ? <Ionicons name="lock-closed" size={14} color={colors.gold} /> : null}
+              <T variant="heading" style={{ fontSize: 16 }}>
+                {b.title}
+              </T>
+              {b.isPrivate ? <Tag label="خاص" icon="lock-closed" tone="gold" /> : null}
             </Row>
             <T variant="caption" color={colors.textMuted}>
               متوقع {formatNumber(b.estimated)}
@@ -94,7 +103,7 @@ function Budget() {
           </Row>
           {b.isPrivate ? (
             <T variant="caption" color={colors.textMuted}>
-              بند خاص: لا يظهر لأفراد العائلة إلا بإذنكم
+              لا يظهر لأفراد العائلة إلا بإذنكم
             </T>
           ) : null}
           <Row>
@@ -107,16 +116,7 @@ function Budget() {
               keyboardType="number-pad"
               placeholder="٠"
               placeholderTextColor={colors.textMuted}
-              style={{
-                flex: 1,
-                borderWidth: 1,
-                borderColor: colors.border,
-                borderRadius: radius.sm,
-                paddingHorizontal: space.sm,
-                minHeight: 38,
-                fontFamily: fonts.regular,
-                color: colors.text,
-              }}
+              style={styles.amount}
             />
             <T variant="caption">{currency}</T>
           </Row>
@@ -133,3 +133,25 @@ function monthsLabel(m: number): string {
   if (m <= 10) return `قبل ${ar(m)} أشهر`;
   return `قبل ${ar(m)} شهرًا`;
 }
+
+const styles = StyleSheet.create({
+  task: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 14 },
+  check: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: colors.gold, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  checkOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  total: { backgroundColor: colors.primary, borderRadius: radius.xxl, padding: 20, gap: 8, overflow: 'hidden', ...shadow },
+  amount: {
+    flex: 1,
+    minWidth: 0,
+    width: '100%',
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: radius.sm,
+    paddingHorizontal: 12,
+    minHeight: 42,
+    fontFamily: fonts.regular,
+    fontSize: 15,
+    color: colors.text,
+    backgroundColor: colors.bg,
+    writingDirection: 'rtl',
+  },
+});

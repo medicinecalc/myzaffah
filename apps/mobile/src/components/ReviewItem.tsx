@@ -1,32 +1,45 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import type { Review } from '../data/vendors';
-import { ar } from '../lib/format';
-import { colors, space } from '../theme';
-import { Badge, Card, Row, Stars, T } from './ui';
+import { formatGregorian } from '../lib/format';
+import { colors, fonts, space } from '../theme';
+import { Card, Row, Stars, T, Tag } from './ui';
 
 export function ReviewItem({ review, footer }: { review: Review; footer?: ReactNode }) {
-  const [y, m, d] = review.date.split('-');
+  const initial = review.author.trim().charAt(0);
   return (
-    <Card>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <T variant="label">{review.author}</T>
-        <T variant="caption" color={colors.textMuted}>
-          {ar(`${Number(d)}/${Number(m)}/${y}`)}
-        </T>
+    <Card style={{ gap: 10 }}>
+      <Row gap={10}>
+        <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.goldSoft, alignItems: 'center', justifyContent: 'center' }}>
+          <T style={{ fontFamily: fonts.display, fontSize: 18, lineHeight: 26 }} color={colors.goldText}>
+            {initial}
+          </T>
+        </View>
+        <View style={{ flex: 1 }}>
+          <T variant="label" weight="semibold">
+            {review.author}
+          </T>
+          <T variant="caption" color={colors.textMuted}>
+            {formatGregorian(new Date(review.date))}
+          </T>
+        </View>
+        <Stars value={review.rating} size={13} />
       </Row>
-      <Row gap={space.sm} style={{ flexWrap: 'wrap' }}>
-        <Stars value={review.rating} />
-        {review.verifiedBooking ? <Badge label="حجز مؤكد" icon="checkmark-circle" /> : null}
-        {review.dispute === 'under_review' ? <Badge label="قيد المراجعة" icon="time" tone="gold" /> : null}
+      <Row gap={6} style={{ flexWrap: 'wrap' }}>
+        {review.verifiedBooking ? <Tag label="حجز مؤكد" icon="checkmark-circle" /> : null}
+        {review.dispute === 'under_review' ? <Tag label="قيد المراجعة" icon="time-outline" tone="gold" /> : null}
       </Row>
-      <T>{review.body}</T>
+      <T color={colors.body} style={{ fontSize: 14.5, lineHeight: 24 }}>
+        {review.body}
+      </T>
       {review.vendorReply ? (
-        <View style={{ backgroundColor: colors.surfaceAlt, borderRadius: 10, padding: space.md, gap: 2 }}>
-          <T variant="caption" color={colors.primary}>
+        <View style={{ backgroundColor: colors.surfaceAlt, borderRadius: 12, padding: space.md, gap: 2, borderStartWidth: 3, borderStartColor: colors.gold }}>
+          <T variant="caption" color={colors.goldText} weight="semibold">
             رد مقدم الخدمة
           </T>
-          <T variant="caption">{review.vendorReply}</T>
+          <T variant="caption" color={colors.body} style={{ fontSize: 13.5, lineHeight: 22 }}>
+            {review.vendorReply}
+          </T>
         </View>
       ) : null}
       {footer}

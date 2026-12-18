@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { RegionId } from '../data/regions';
 import { BUDGET_TEMPLATE, type BudgetLine, type EventType } from '../data/planning';
+import { SAMPLE_GUESTS, type Household } from '../data/guests';
 import { SAMPLE_REVIEWS, VENDORS, type MediaItem, type Review, type Vendor } from '../data/vendors';
 
 export type Session =
@@ -22,8 +23,11 @@ export type CouplePhoto = { id: string; vendorId: string; uri: string; author: s
 
 export type VendorEdits = {
   short?: string;
+  travelKm?: number;
   uploads?: (MediaItem & { showsPeople: boolean; consent: boolean; status: 'pending' | 'approved' })[];
 };
+
+export type ChatMessage = { id: string; from: 'couple' | 'vendor'; text: string; at: string; flagged?: boolean };
 
 export type DisputeReason = 'not_customer' | 'insulting' | 'wrong_vendor' | 'false_claims';
 
@@ -40,6 +44,11 @@ type State = {
   /** Bookings confirmed through the app, per vendor (sample values for the demo vendor). */
   bookings: Record<string, number>;
   application: 'none' | 'submitted';
+  guests: Household[];
+  chats: Record<string, ChatMessage[]>;
+  quoteRequests: string[];
+  /** Leads the vendor has answered with a quote. */
+  quotedLeads: string[];
 };
 
 const INITIAL: State = {
@@ -54,7 +63,26 @@ const INITIAL: State = {
   vendorEdits: {},
   bookings: { 'flor-1': 14 },
   application: 'none',
+  guests: SAMPLE_GUESTS,
+  chats: {
+    'flor-1': [
+      { id: 'c1', from: 'couple', text: 'السلام عليكم، نبي تنسيق زهور لليلة الزفاف بألوان أبيض وذهبي.', at: '2026-12-15T18:02:00' },
+      { id: 'c2', from: 'vendor', text: 'وعليكم السلام، مبروك مقدمًا! كم عدد الطاولات وما تاريخ الحفل؟', at: '2026-12-15T18:20:00' },
+    ],
+  },
+  quoteRequests: [],
+  quotedLeads: [],
 };
+
+// Phone numbers, WhatsApp links, emails or social handles shared before a booking
+// break the vendor agreement, so they are masked and flagged for review.
+const CONTACT_PATTERN = /(\+?[0-9٠-٩][0-9٠-٩\s-]{6,}[0-9٠-٩])|(wa\.me|whatsapp|واتس|واتساب)|(\S+@\S+\.\S+)|(@[A-Za-z0-9_.]{3,})|(snap|سناب|instagram|انستقرام)/i;
+
+export function maskContacts(text: string): { text: string; flagged: boolean } {
+  if (!CONTACT_PATTERN.test(text)) return { text, flagged: false };
+  const global = new RegExp(CONTACT_PATTERN.source, 'gi');
+  return { text: text.replace(global, '•••'), flagged: true };
+}
 
 export const FREE_BOOKINGS = 20;
 
@@ -76,8 +104,15 @@ type Store = State & {
   disputeReview: (reviewId: string, reason: DisputeReason, note: string) => void;
   replyToReview: (reviewId: string, reply: string) => void;
   updateVendorShort: (vendorId: string, short: string) => void;
+  updateVendorTravel: (vendorId: string, km: number) => void;
   addVendorUpload: (vendorId: string, item: { uri: string; kind: 'photo' | 'video'; showsPeople: boolean; consent: boolean }) => void;
   submitApplication: () => void;
+  addGuest: (h: Omit<Household, 'id' | 'sent' | 'rsvp'>) => void;
+  sendInvites: (ids: string[]) => void;
+  setRsvp: (id: string, rsvp: Household['rsvp']) => void;
+  sendMessage: (vendorId: string, from: ChatMessage['from'], text: string) => { flagged: boolean };
+  requestQuote: (vendorId: string) => void;
+  quoteLead: (leadId: string) => void;
   getVendor: (id: string) => Vendor | undefined;
   reviewsFor: (vendorId: string) => Review[];
   ratingFor: (vendorId: string) => { rating: number; count: number };
@@ -115,7 +150,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       const edits = state.vendorEdits[id];
       if (!edits) return base;
       const approvedUploads = (edits.uploads ?? []).filter((u) => u.status === 'approved');
-      return { ...base, short: edits.short ?? base.short, media: [...approvedUploads, ...base.media] };
+      return { ...base, short: edits.short ?? base.short, travelKm: edits.travelKm ?? base.travelKm, media: [...approvedUploads, ...base.media] };
     },
     [state.vendorEdits],
   );
@@ -175,6 +210,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         patch((s) => ({ reviews: s.reviews.map((r) => (r.id === reviewId ? { ...r, vendorReply: reply } : r)) })),
       updateVendorShort: (vendorId, short) =>
         patch((s) => ({ vendorEdits: { ...s.vendorEdits, [vendorId]: { ...s.vendorEdits[vendorId], short } } })),
+      updateVendorTravel: (vendorId, travelKm) =>
+        patch((s) => ({ vendorEdits: { ...s.vendorEdits, [vendorId]: { ...s.vendorEdits[vendorId], travelKm } } })),
       addVendorUpload: (vendorId, item) =>
         patch((s) => {
           const prev = s.vendorEdits[vendorId] ?? {};
@@ -182,7 +219,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
             id: `up-${Date.now()}`,
             kind: item.kind,
             uri: item.uri,
-            tone: ['#1F4D3F', '#B8893B'] as [string, string],
+            seed: 1,
             showsPeople: item.showsPeople,
             consent: item.consent,
             status: 'pending' as const,
@@ -190,6 +227,27 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           return { vendorEdits: { ...s.vendorEdits, [vendorId]: { ...prev, uploads: [upload, ...(prev.uploads ?? [])] } } };
         }),
       submitApplication: () => patch(() => ({ application: 'submitted' })),
+      addGuest: (h) => patch((s) => ({ guests: [{ ...h, id: `g-${Date.now()}`, sent: false, rsvp: 'pending' }, ...s.guests] })),
+      sendInvites: (ids) => patch((s) => ({ guests: s.guests.map((g) => (ids.includes(g.id) ? { ...g, sent: true } : g)) })),
+      setRsvp: (id, rsvp) => patch((s) => ({ guests: s.guests.map((g) => (g.id === id ? { ...g, rsvp } : g)) })),
+      sendMessage: (vendorId, from, raw) => {
+        const { text, flagged } = maskContacts(raw.trim());
+        const msg: ChatMessage = { id: `m-${Date.now()}`, from, text, at: new Date().toISOString(), flagged };
+        patch((s) => ({ chats: { ...s.chats, [vendorId]: [...(s.chats[vendorId] ?? []), msg] } }));
+        return { flagged };
+      },
+      requestQuote: (vendorId) =>
+        patch((s) => ({
+          quoteRequests: s.quoteRequests.includes(vendorId) ? s.quoteRequests : [...s.quoteRequests, vendorId],
+          chats: {
+            ...s.chats,
+            [vendorId]: [
+              ...(s.chats[vendorId] ?? []),
+              { id: `q-${Date.now()}`, from: 'couple', text: 'طلبنا عرض سعر لفرحنا. نتطلع لعرضكم.', at: new Date().toISOString() },
+            ],
+          },
+        })),
+      quoteLead: (id) => patch((s) => ({ quotedLeads: s.quotedLeads.includes(id) ? s.quotedLeads : [...s.quotedLeads, id] })),
       getVendor,
       reviewsFor,
       ratingFor,

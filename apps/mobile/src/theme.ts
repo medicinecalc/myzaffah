@@ -1,29 +1,63 @@
-// Visual identity for myzaffah: warm ivory, deep green, gold accents.
+// myzaffah visual identity (approved mockups, Dec 2026):
+// deep green and gold, Arabic 8-point star pattern, arch-shaped photo frames.
 export const colors = {
-  bg: '#FBF7F0',
+  bg: '#FAF6EE',
   surface: '#FFFFFF',
-  surfaceAlt: '#F4EDE1',
-  primary: '#1F4D3F',
-  primarySoft: '#E3ECE7',
-  gold: '#B8893B',
-  goldSoft: '#F5EBD9',
-  burgundy: '#7A2E3A',
-  burgundySoft: '#F4E4E6',
-  text: '#2A2522',
-  textMuted: '#6E655D',
-  border: '#E6DDCF',
+  surfaceAlt: '#F7F2E8',
+  border: '#EEE6D8',
+  borderStrong: '#E8DFCF',
+
+  primary: '#0F3B30', // deep green
+  primaryMid: '#2A5A4C',
+  primarySoft: '#EEF2EF',
+  onPrimaryMuted: '#C9DAD2',
+
+  gold: '#B4873A',
+  goldText: '#8A6527',
+  goldLight: '#E7C98A',
+  goldSoft: '#F6EEDD',
+  goldTrack: '#F1E8D8',
+
+  rose: '#8E3B4A',
+  roseSoft: '#F5E6E9',
+  roseText: '#4A2A31',
+
+  text: '#231F1C',
+  body: '#4A433D',
+  textMuted: '#6B625A',
+
   success: '#2E7D4F',
-  warning: '#B7791F',
+  online: '#6FCF97',
   danger: '#B4382F',
-  star: '#D19A2A',
 };
+
+/** Soft photo-placeholder tints, used until real vendor photos arrive. */
+export const tints: [string, string][] = [
+  ['#F0DCE0', '#7A3A47'],
+  ['#EFE3CF', '#6B5530'],
+  ['#DCE6E0', '#42605A'],
+  ['#DED9EA', '#4C4470'],
+  ['#E9DCCB', '#6B5530'],
+  ['#E2E0DA', '#4E4A43'],
+];
 
 export const fonts = {
   regular: 'IBMPlexSansArabic_400Regular',
   medium: 'IBMPlexSansArabic_500Medium',
   semibold: 'IBMPlexSansArabic_600SemiBold',
   bold: 'IBMPlexSansArabic_700Bold',
+  display: 'Amiri_700Bold',
+  displayRegular: 'Amiri_400Regular',
+  calligraphy: 'ArefRuqaa_700Bold',
 };
 
-export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
-export const radius = { sm: 8, md: 12, lg: 16, pill: 999 };
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28 };
+export const radius = { sm: 10, md: 14, lg: 16, xl: 20, xxl: 22, pill: 999 };
+
+export const shadow = {
+  shadowColor: '#231F1C',
+  shadowOpacity: 0.06,
+  shadowRadius: 14,
+  shadowOffset: { width: 0, height: 4 },
+  elevation: 2,
+};

@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { Button, Card, Checkbox, Chip, Field, Row, Screen, T } from '../../components/ui';
+import { AuthShell } from '../../components/AuthShell';
+import { Button, Card, Checkbox, Chip, Field, Row, T } from '../../components/ui';
 import { BUDGET_RANGES, EVENT_TYPES, type EventType } from '../../data/planning';
 import { REGIONS, citiesIn } from '../../data/regions';
 import { formatGregorian, formatHijri } from '../../lib/format';
 import { useStore, type Wedding } from '../../state/AppStore';
-import { colors, space } from '../../theme';
+import { colors } from '../../theme';
 
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
@@ -38,11 +39,7 @@ export default function Onboarding() {
   };
 
   return (
-    <Screen>
-      <View style={{ gap: space.xs, marginTop: space.lg }}>
-        <T variant="title">مبروك! خلّونا نتعرف على فرحكم</T>
-        <T color={colors.textMuted}>نستخدم هذه المعلومات لنقترح عليكم مقدمي خدمات قريبين وقائمة مهام تناسب مناسباتكم. يمكن تعديلها لاحقًا.</T>
-      </View>
+    <AuthShell eyebrow="ألف مبروك" title="خلّونا نتعرف على فرحكم" body="نقترح عليكم مقدمي خدمات قريبين وقائمة مهام تناسب مناسباتكم. يمكن تعديل كل شيء لاحقًا.">
 
       <Field label="اسمكم" value={name} onChangeText={setName} placeholder="مثال: نورة وفيصل" />
 
@@ -103,7 +100,7 @@ export default function Onboarding() {
       </Card>
 
       <Card>
-        <T variant="heading">هل ستكون القاعات مختلطة أم منفصلة؟</T>
+        <T variant="heading">هل تريدون قسمًا للرجال وقسمًا للنساء؟</T>
         <T variant="caption" color={colors.textMuted}>
           هذا اختياركم. إذا اخترتم منفصلة نفصل أعداد الضيوف والمقاعد ومقدمي الخدمات لقسم الرجال وقسم النساء.
         </T>
@@ -122,7 +119,7 @@ export default function Onboarding() {
         </Row>
       </Card>
 
-      <Button title="ابدأوا التخطيط" icon="sparkles" onPress={finish} disabled={events.length === 0} />
-    </Screen>
+      <Button title="ابدأوا التخطيط" icon="sparkles" kind="gold" onPress={finish} disabled={events.length === 0} />
+    </AuthShell>
   );
 }

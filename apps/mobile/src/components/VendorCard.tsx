@@ -3,61 +3,58 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { categoryById } from '../data/categories';
 import type { Vendor } from '../data/vendors';
-import { ar, formatKm, formatPrice, formatRating } from '../lib/format';
+import { formatKm, formatPrice } from '../lib/format';
 import { useStore } from '../state/AppStore';
-import { colors, radius, space } from '../theme';
-import { Badge, Cover, Row, Stars, T } from './ui';
+import { colors, radius, shadow, space } from '../theme';
+import { Photo, Rating, Row, T, Tag } from './ui';
 
-/**
- * Listing card: the vendor's cover photo, name, their own short description,
- * star rating and count, distance, starting price, and a heart to save.
- */
+/** The big listing card: photo, name, the vendor's own short description, rating, and quick facts. */
 export function VendorCard({ vendor, distance, currency }: { vendor: Vendor; distance?: number; currency: string }) {
   const { favorites, toggleFavorite, ratingFor, session } = useStore();
-  const { rating, count } = ratingFor(vendor.id);
   const saved = favorites.includes(vendor.id);
+  const { rating, count } = ratingFor(vendor.id);
   const cat = categoryById(vendor.categoryId);
   const cover = vendor.media[0];
 
   return (
     <Pressable
       onPress={() => router.push(`/vendor/${vendor.id}`)}
-      style={({ pressed }) => [styles.card, pressed && { opacity: 0.9 }]}
       accessibilityRole="button"
-      accessibilityLabel={`${vendor.name}، تقييم ${formatRating(rating)}`}
+      accessibilityLabel={vendor.name}
+      style={({ pressed }) => [styles.card, shadow, pressed && { opacity: 0.94 }]}
     >
-      <Cover tone={cover.tone} uri={cover.uri} icon={cat?.icon} style={styles.cover} />
-      <View style={styles.body}>
+      <View>
+        <Photo uri={cover?.uri} seed={cover?.seed ?? 0} icon={cat?.icon} rounded={0} style={{ height: 196 }} />
+        {session?.kind === 'couple' ? (
+          <Pressable
+            onPress={() => toggleFavorite(vendor.id)}
+            hitSlop={8}
+            accessibilityLabel={saved ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
+            style={styles.heart}
+          >
+            <Ionicons name={saved ? 'heart' : 'heart-outline'} size={20} color={saved ? colors.rose : colors.text} />
+          </Pressable>
+        ) : null}
+        <View style={styles.dots}>
+          {vendor.media.slice(0, 5).map((m, i) => (
+            <View key={m.id} style={[styles.dot, i === 0 && { backgroundColor: '#fff', width: 16 }]} />
+          ))}
+        </View>
+      </View>
+      <View style={{ padding: space.lg, paddingTop: 14, gap: 6 }}>
         <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <T variant="heading" numberOfLines={1} style={{ flex: 1 }}>
+          <T variant="heading" style={{ fontSize: 18, flex: 1 }} numberOfLines={1}>
             {vendor.name}
           </T>
-          {session?.kind !== 'vendor' ? (
-            <Pressable
-              onPress={() => toggleFavorite(vendor.id)}
-              hitSlop={10}
-              accessibilityLabel={saved ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
-            >
-              <Ionicons name={saved ? 'heart' : 'heart-outline'} size={22} color={saved ? colors.burgundy : colors.textMuted} />
-            </Pressable>
-          ) : null}
+          <Rating value={rating} count={count} />
         </Row>
-        <T variant="caption" color={colors.textMuted} numberOfLines={2}>
+        <T color={colors.body} style={{ fontSize: 14, lineHeight: 23 }} numberOfLines={2}>
           {vendor.short}
         </T>
-        <Row gap={6}>
-          <Stars value={rating} size={13} />
-          <T variant="caption" style={{ fontWeight: '600' }}>
-            {formatRating(rating)}
-          </T>
-          <T variant="caption" color={colors.textMuted}>
-            ({ar(count)} تقييم)
-          </T>
-        </Row>
-        <Row gap={space.sm} style={{ flexWrap: 'wrap' }}>
-          {distance !== undefined ? <Badge icon="location" tone="grey" label={formatKm(distance)} /> : null}
-          <Badge tone="gold" label={`يبدأ من ${formatPrice(vendor.priceFrom, currency)}`} />
-          {vendor.womenOnlyStaff ? <Badge tone="red" icon="woman" label="طاقم نسائي" /> : null}
+        <Row gap={6} style={{ flexWrap: 'wrap', marginTop: 4 }}>
+          {distance !== undefined ? <Tag label={formatKm(distance)} icon="navigate-outline" tone="grey" /> : null}
+          <Tag label={`يبدأ من ${formatPrice(vendor.priceFrom, currency)}`} tone="gold" />
+          {vendor.womenOnlyStaff ? <Tag label="طاقم نسائي" icon="woman-outline" tone="pink" /> : null}
         </Row>
       </View>
     </Pressable>
@@ -65,15 +62,19 @@ export function VendorCard({ vendor, distance, currency }: { vendor: Vendor; dis
 }
 
 const styles = StyleSheet.create({
-  card: {
-    flexDirection: 'row',
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: space.md,
-    gap: space.md,
+  card: { backgroundColor: colors.surface, borderRadius: radius.xxl, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  heart: {
+    position: 'absolute',
+    top: 12,
+    end: 12,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(255,255,255,0.94)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  cover: { width: 104, height: 120 },
-  body: { flex: 1, gap: 4 },
+  dots: { position: 'absolute', bottom: 10, alignSelf: 'center', flexDirection: 'row', gap: 5 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.6)' },
 });
+
