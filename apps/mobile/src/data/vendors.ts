@@ -1,0 +1,177 @@
+// Sample vendors for the front end. The API will replace this file.
+import type { LatLng } from '../lib/geo';
+import { cityById } from './regions';
+
+export type MediaItem = { id: string; kind: 'photo' | 'video'; tone: [string, string]; caption?: string; uri?: string };
+
+export type Package = { name: string; price: number; details: string };
+
+export type Review = {
+  id: string;
+  vendorId: string;
+  author: string;
+  rating: number;
+  body: string;
+  date: string; // ISO
+  verifiedBooking: boolean;
+  vendorReply?: string;
+  dispute?: 'none' | 'under_review' | 'kept' | 'removed';
+  photos?: string[];
+};
+
+export type Vendor = {
+  id: string;
+  categoryId: string;
+  cityId: string;
+  name: string;
+  /** Written by the vendor, up to 150 characters; shown on listing cards. */
+  short: string;
+  about: string;
+  location: LatLng;
+  /** How far a mobile vendor travels, in km. */
+  travelKm?: number;
+  priceFrom: number;
+  rating: number;
+  ratingCount: number;
+  womenOnlyStaff?: boolean;
+  media: MediaItem[];
+  packages: Package[];
+  joined: string;
+};
+
+const PALETTES: [string, string][] = [
+  ['#1F4D3F', '#B8893B'],
+  ['#7A2E3A', '#E2A3B4'],
+  ['#B8893B', '#F5EBD9'],
+  ['#2B2147', '#6B4FA0'],
+  ['#5B4636', '#D6C8B8'],
+  ['#2F5D62', '#9CC9C4'],
+];
+
+function gallery(id: string, n: number, videos = 1): MediaItem[] {
+  return Array.from({ length: n }, (_, i) => ({
+    id: `${id}-m${i}`,
+    kind: i > 0 && i <= videos ? 'video' : 'photo',
+    tone: PALETTES[(i + id.length) % PALETTES.length],
+  }));
+}
+
+function v(
+  id: string,
+  categoryId: string,
+  cityId: string,
+  name: string,
+  short: string,
+  offset: [number, number],
+  priceFrom: number,
+  rating: number,
+  ratingCount: number,
+  extra: Partial<Vendor> = {},
+): Vendor {
+  const c = cityById(cityId)!.center;
+  return {
+    id,
+    categoryId,
+    cityId,
+    name,
+    short,
+    about:
+      extra.about ??
+      `${short}. نعمل مع العرسان منذ سنوات في ${cityById(cityId)!.name} وما حولها، ونهتم بكل تفصيل من أول تواصل حتى ليلة الفرح.`,
+    location: { lat: c.lat + offset[0], lng: c.lng + offset[1] },
+    priceFrom,
+    rating,
+    ratingCount,
+    media: gallery(id, 6, 2),
+    packages: extra.packages ?? [
+      { name: 'الباقة الأساسية', price: priceFrom, details: 'الخدمة الأساسية لليلة واحدة' },
+      { name: 'الباقة الذهبية', price: Math.round(priceFrom * 1.8), details: 'خدمة كاملة مع إضافات ومتابعة قبل الحفل' },
+    ],
+    joined: '2026-03-01',
+    ...extra,
+  };
+}
+
+export const VENDORS: Vendor[] = [
+  // Venues
+  v('hall-1', 'halls', 'riyadh', 'قاعة الياقوت', 'قاعة فاخرة تتسع لـ٨٠٠ ضيف مع قسمين منفصلين عند الطلب', [0.05, 0.02], 45000, 4.8, 312),
+  v('hall-2', 'halls', 'riyadh', 'قصر الأفراح الملكي', 'قصر أفراح بحديقة خارجية ومواقف واسعة', [-0.12, 0.08], 60000, 4.6, 201),
+  v('hall-3', 'halls', 'riyadh', 'قاعة ليالي نجد', 'قاعة متوسطة الحجم بأسعار مناسبة للحفلات العائلية', [0.3, -0.25], 22000, 4.3, 88),
+  v('hall-4', 'halls', 'jeddah', 'قاعة لؤلؤة البحر', 'قاعة مطلة على البحر مع إطلالة مميزة للتصوير', [0.02, -0.03], 52000, 4.7, 176),
+  v('hall-5', 'halls', 'dubai', 'قاعة الواحة', 'قاعة عصرية في قلب دبي بخدمة ضيافة متكاملة', [0.03, 0.04], 70000, 4.5, 94),
+  v('hall-6', 'halls', 'amman', 'قاعة الزيتونة', 'قاعة أفراح بإطلالة على عمّان وتتسع لـ٥٠٠ ضيف', [0.02, -0.02], 6000, 4.6, 140),
+  v('hall-7', 'halls', 'baghdad', 'قاعة دجلة', 'قاعة أفراح على ضفاف دجلة مع قسم عائلي', [0.01, 0.02], 9000000, 4.4, 77),
+  v('hotel-1', 'hotels', 'riyadh', 'قاعة النخبة بفندق الواحة', 'قاعة فندقية بخدمة خمس نجوم وجناح للعروس', [0.04, -0.03], 80000, 4.7, 120),
+  v('out-1', 'outdoor', 'riyadh', 'استراحة الغضا', 'استراحة واسعة بمسبح وجلسات خارجية للحفلات الصغيرة', [0.45, 0.35], 9000, 4.4, 65),
+  // Transport
+  v('car-1', 'cars', 'riyadh', 'ليموزين الفرح', 'سيارات فاخرة مع سائق وتزيين للزفة', [0.06, 0.06], 2500, 4.6, 98, { travelKm: 80 }),
+  v('car-2', 'cars', 'riyadh', 'موكب العرسان', 'سيارات كلاسيكية وحديثة مع زينة الورد', [-0.2, -0.1], 1800, 4.4, 51, { travelKm: 40 }),
+  v('bus-1', 'buses', 'riyadh', 'نقل الضيوف المميز', 'حافلات مكيفة لنقل الضيوف من الفنادق والمطار', [0.1, 0.0], 1200, 4.5, 37, { travelKm: 150 }),
+  // Photo
+  v('photo-1', 'photographers', 'riyadh', 'عدسة لمى', 'مصورة أفراح نسائية، تصوير طبيعي بلمسة فنية', [0.02, 0.05], 6000, 4.9, 410, { travelKm: 100, womenOnlyStaff: true }),
+  v('photo-2', 'photographers', 'riyadh', 'استوديو لحظة', 'فريق تصوير رجالي ونسائي مع ألبوم فاخر', [-0.05, 0.1], 8500, 4.7, 233, { travelKm: 60 }),
+  v('photo-3', 'photographers', 'dammam', 'ضوء الشرقية', 'تصوير أفراح ومناسبات في المنطقة الشرقية', [0.03, 0.01], 5000, 4.5, 81, { travelKm: 120 }),
+  v('video-1', 'video', 'riyadh', 'فيلم ليلتنا', 'فيديو سينمائي للفرح مع تصوير بالدرون', [0.08, -0.04], 9000, 4.8, 129, { travelKm: 200 }),
+  // Music
+  v('dj-1', 'dj', 'riyadh', 'دي جي نغم', 'دي جي للحفلات النسائية مع إضاءة وصوت احترافي', [0.03, -0.06], 4000, 4.7, 188, { travelKm: 120, womenOnlyStaff: true }),
+  v('dj-2', 'dj', 'riyadh', 'دي جي الليوان', 'قوائم أغاني خليجية وعربية حسب ذوقكم', [-0.25, 0.2], 3200, 4.5, 96, { travelKm: 50 }),
+  v('dj-3', 'dj', 'jeddah', 'دي جي موج', 'خبرة في حفلات جدة والساحل الغربي', [0.04, 0.0], 3500, 4.6, 72, { travelKm: 90 }),
+  v('dj-4', 'dj', 'dubai', 'دي جي سهرة', 'حفلات زفاف بأحدث أنظمة الصوت', [0.02, -0.01], 5000, 4.4, 40, { travelKm: 150 }),
+  v('sing-1', 'singers', 'riyadh', 'فرقة طرب الخليج', 'مطربة وفرقة نسائية لإحياء ليلة الفرح', [0.0, 0.08], 12000, 4.8, 154, { travelKm: 300, womenOnlyStaff: true }),
+  v('zaffa-1', 'zaffa', 'riyadh', 'زفة الأصالة', 'زفات مسجلة وحية بأسماء العرسان', [0.07, 0.03], 3000, 4.6, 210, { travelKm: 200 }),
+  v('band-1', 'bands', 'amman', 'فرقة ليالي الشام', 'فرقة دبكة وزفة شامية مع طبل ومزمار', [0.01, 0.03], 900, 4.7, 66, { travelKm: 100 }),
+  // Flowers
+  v('flor-1', 'florists', 'riyadh', 'زهور الياسمين', 'تنسيق زهور للأفراح والملكات', [0.04, 0.03], 3500, 4.8, 126, { travelKm: 70 }),
+  v('flor-2', 'florists', 'riyadh', 'بيت الورد', 'باقات العروس وتزيين الكوشة', [-0.09, -0.07], 2800, 4.6, 84, { travelKm: 40 }),
+  v('flor-3', 'florists', 'riyadh', 'لمسة زهر', 'زهور طبيعية وتوصيل لكل المدن', [0.6, 0.5], 2200, 4.9, 210, { travelKm: 400 }),
+  v('flor-4', 'florists', 'jeddah', 'وردة الحجاز', 'زهور مستوردة وتنسيقات عصرية', [0.03, 0.02], 3000, 4.5, 59, { travelKm: 60 }),
+  v('kosha-1', 'kosha', 'riyadh', 'كوشة ألف ليلة', 'تصميم كوشة وديكور قاعة بأفكار خاصة لكل عروس', [0.05, -0.02], 15000, 4.7, 143, { travelKm: 150 }),
+  v('light-1', 'lighting', 'riyadh', 'إضاءات النور', 'إضاءة مسرح وقاعة وتأثيرات ليلة الزفة', [-0.03, 0.04], 5000, 4.4, 33, { travelKm: 100 }),
+  // Beauty
+  v('henna-1', 'henna', 'riyadh', 'نقوش سارة', 'نقش حناء سوداني وخليجي للعروس والضيفات', [0.02, 0.02], 800, 4.9, 302, { travelKm: 50, womenOnlyStaff: true }),
+  v('makeup-1', 'makeup', 'riyadh', 'لمسات ريم', 'مكياج عروس وتسريحة مع تجربة قبل الفرح', [0.01, -0.04], 2500, 4.8, 277, { travelKm: 60, womenOnlyStaff: true }),
+  // Fashion
+  v('dress-1', 'dresses', 'riyadh', 'دار الفستان الأبيض', 'فساتين زفاف للبيع والإيجار مع تعديل', [0.03, 0.01], 6000, 4.6, 112),
+  v('groom-1', 'groom', 'riyadh', 'بشوت الأحساء', 'بشوت يدوية الصنع ومشالح للعريس ووالده', [-0.02, 0.03], 1500, 4.7, 89),
+  // Food
+  v('cater-1', 'catering', 'riyadh', 'ضيافة الكرم', 'بوفيه عشاء ومقبلات للأفراح من ١٠٠ إلى ١٠٠٠ ضيف', [0.06, -0.08], 120, 4.6, 160, { travelKm: 100 }),
+  v('cake-1', 'cakes', 'riyadh', 'حلا العروس', 'كيك أفراح بطبقات وحلويات شرقية', [-0.04, -0.02], 1500, 4.8, 199, { travelKm: 60 }),
+  v('coffee-1', 'coffee', 'riyadh', 'قهوجية الديرة', 'قهوجيين ومباشرين بزي تقليدي', [0.09, 0.05], 900, 4.5, 74, { travelKm: 80 }),
+  // Gifts
+  v('gold-1', 'gold', 'riyadh', 'مجوهرات الشبكة', 'أطقم شبكة ذهب ٢١ و١٨ بتصاميم حصرية', [0.01, 0.01], 8000, 4.6, 58),
+  v('favor-1', 'favors', 'riyadh', 'توزيعات فرحتنا', 'توزيعات مخصصة بأسماء العرسان', [-0.07, 0.02], 600, 4.7, 121, { travelKm: 500 }),
+  // Invites
+  v('card-1', 'cards', 'riyadh', 'خط ودعوة', 'بطاقات دعوة مطبوعة بالخط العربي', [0.02, -0.01], 900, 4.8, 95, { travelKm: 1000 }),
+  // Planning
+  v('plan-1', 'planners', 'riyadh', 'تنسيق ليلة العمر', 'منسقة حفلات تتابع كل التفاصيل من البداية', [0.03, 0.06], 10000, 4.9, 67, { travelKm: 300 }),
+  v('travel-1', 'travel', 'riyadh', 'رحلات العسل', 'باقات شهر عسل في المالديف وتركيا وأوروبا', [0.0, 0.0], 14000, 4.5, 42),
+];
+
+export const vendorById = (id: string) => VENDORS.find((x) => x.id === id);
+
+const AUTHORS = ['أم فيصل', 'نورة ع.', 'عبدالله', 'سارة م.', 'ريم', 'أبو خالد', 'هيا', 'لمى ع.'];
+const BODIES: [number, string][] = [
+  [5, 'تعامل راقٍ والتزام بالموعد، وكل شيء كان مثل ما اتفقنا. أنصح فيهم.'],
+  [5, 'من أجمل اختياراتنا للفرح، الضيوف كلهم سألوا عنهم.'],
+  [4, 'شغل ممتاز لكن التواصل كان بطيء شوي قبل الحفل.'],
+  [5, 'دقة في التفاصيل وأسعار معقولة مقارنة بغيرهم.'],
+  [3, 'الخدمة جيدة لكن تأخروا نص ساعة عن الموعد.'],
+  [4, 'تجربة حلوة وتعاونوا معنا في التعديلات.'],
+];
+
+export const SAMPLE_REVIEWS: Review[] = VENDORS.flatMap((vendor, vi) =>
+  [0, 1, 2].map((k) => {
+    const [rating, body] = BODIES[(vi + k) % BODIES.length];
+    return {
+      id: `${vendor.id}-r${k}`,
+      vendorId: vendor.id,
+      author: AUTHORS[(vi * 3 + k) % AUTHORS.length],
+      rating,
+      body,
+      date: `2026-${String(((vi + k) % 9) + 1).padStart(2, '0')}-1${k}`,
+      verifiedBooking: k !== 2,
+      vendorReply: k === 0 ? 'شكرًا لكم، سعدنا بخدمتكم ونتمنى لكم حياة سعيدة.' : undefined,
+      dispute: 'none',
+    } satisfies Review;
+  }),
+);
