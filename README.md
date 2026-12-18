@@ -2,6 +2,8 @@
 
 An Arabic-only, right-to-left wedding planning app for couples and families in the Arab world, with a vendor marketplace and a separate vendor login.
 
+Try it in a browser: https://medicinecalc.github.io/myzaffah/ (built from the `gh-pages` branch).
+
 Plan: [Arabic wedding planning app plan](https://claude.ai/artifact/7gERgvEfusHa6DZ5Dj9dmY)
 
 ## What is here
@@ -31,6 +33,8 @@ npm install
 npx expo start        # then press w for web, or scan the QR code with Expo Go
 npm run typecheck
 ```
+
+To update the browser version: `npx expo export --platform web`, copy `dist/index.html` to `dist/404.html`, add an empty `dist/.nojekyll`, and push `dist` to the `gh-pages` branch.
 
 Right-to-left is forced on iOS and Android through `app.json` (`expo-localization` with `forcesRTL`). On a first launch on a device, close and reopen the app once so the right-to-left layout takes effect.
 
