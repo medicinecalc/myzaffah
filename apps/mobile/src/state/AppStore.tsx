@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { cityById, citiesIn, regionById, type City, type RegionId } from '../data/regions';
 import { setCurrency as applyCurrency, type CurrencyCode } from '../lib/currency';
 import { setLang, type Lang } from '../lib/i18n';
+import { REVIEWS_TO_JOIN } from '../lib/badges';
 import { BUDGET_TEMPLATE, type BudgetLine, type EventType } from '../data/planning';
 import { SAMPLE_GUESTS, type Household } from '../data/guests';
 import { SAMPLE_REVIEWS, VENDORS, type MediaItem, type Review, type Vendor } from '../data/vendors';
@@ -47,6 +48,8 @@ type State = {
   checklistDone: string[];
   budget: BudgetLine[];
   reviews: Review[];
+  /** When the couple joined the elite reviewers, after their third review. */
+  eliteSince: string | null;
   couplePhotos: CouplePhoto[];
   vendorEdits: Record<string, VendorEdits>;
   /** Bookings confirmed through the app, per vendor (sample values for the demo vendor). */
@@ -70,6 +73,7 @@ const INITIAL: State = {
   checklistDone: [],
   budget: BUDGET_TEMPLATE,
   reviews: SAMPLE_REVIEWS,
+  eliteSince: null,
   couplePhotos: [],
   vendorEdits: {},
   bookings: { 'flor-1': 14 },
@@ -227,12 +231,16 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         patch((s) => ({ checklistDone: s.checklistDone.includes(id) ? s.checklistDone.filter((t) => t !== id) : [...s.checklistDone, id] })),
       updateBudget: (id, p) => patch((s) => ({ budget: s.budget.map((b) => (b.id === id ? { ...b, ...p } : b)) })),
       addReview: (r) =>
-        patch((s) => ({
-          reviews: [
-            { ...r, id: `u-${Date.now()}`, date: new Date().toISOString().slice(0, 10), dispute: 'none' },
-            ...s.reviews.filter((x) => !(x.vendorId === r.vendorId && x.id.startsWith('u-'))),
-          ],
-        })),
+        patch((s) => {
+          const today = new Date().toISOString().slice(0, 10);
+          const others = s.reviews.filter((x) => !(x.vendorId === r.vendorId && x.id.startsWith('u-')));
+          const mine = others.filter((x) => x.id.startsWith('u-')).length + 1;
+          const eliteSince = s.eliteSince ?? (mine >= REVIEWS_TO_JOIN ? today : null);
+          return {
+            eliteSince,
+            reviews: [{ ...r, authorEliteSince: eliteSince ?? undefined, id: `u-${Date.now()}`, date: today, dispute: 'none' }, ...others],
+          };
+        }),
       myReviewFor: (vendorId) => state.reviews.find((r) => r.vendorId === vendorId && r.id.startsWith('u-')),
       addCouplePhoto: (vendorId, uri) =>
         patch((s) => ({

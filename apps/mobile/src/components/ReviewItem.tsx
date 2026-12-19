@@ -5,9 +5,12 @@ import type { Review } from '../data/vendors';
 import { formatGregorian } from '../lib/format';
 import { colors, fonts, space } from '../theme';
 import { Card, Row, Stars, T, Tag } from './ui';
+import { EliteBadge } from './EliteBadge';
+import { eliteSinceFor } from '../lib/badges';
 
 export function ReviewItem({ review, footer }: { review: Review; footer?: ReactNode }) {
   const initial = review.author.trim().charAt(0);
+  const elite = eliteSinceFor(review);
   return (
     <Card style={{ gap: 10 }}>
       <Row gap={10}>
@@ -16,10 +19,13 @@ export function ReviewItem({ review, footer }: { review: Review; footer?: ReactN
             {initial}
           </T>
         </View>
-        <View style={{ flex: 1 }}>
-          <T variant="label" weight="semibold">
-            {review.author}
-          </T>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Row gap={8} style={{ flexWrap: 'wrap' }}>
+            <T variant="label" weight="semibold">
+              {review.author}
+            </T>
+            {elite ? <EliteBadge since={elite} /> : null}
+          </Row>
           <T variant="caption" color={colors.textMuted}>
             {formatGregorian(new Date(review.date))}
           </T>

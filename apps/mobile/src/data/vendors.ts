@@ -10,6 +10,8 @@ export type Review = {
   id: string;
   vendorId: string;
   author: string;
+  /** When the author joined the elite reviewers (see lib/badges.ts); absent if they haven't. */
+  authorEliteSince?: string;
   rating: number;
   body: string;
   date: string; // ISO

@@ -66,3 +66,7 @@ Countries: Saudi Arabia, the UAE, Jordan, Iraq, Kuwait, Qatar, Bahrain, Oman and
 - All numbers go through `src/lib/format.ts`: Arabic-Indic digits in Arabic, Western digits in English and French.
 - Wrap every new UI string in `t()` and add its English and French to `src/lib/translations.ts`.
 - Couples and vendors never share a login.
+
+## Elite reviewer badges
+
+Like Yelp Elite, members who write reviews earn a badge that shows next to their name on every review (`src/lib/badges.ts`, `src/components/EliteBadge.tsx`). A member joins after writing 3 vendor reviews, and the badge moves up every two years: green (years 1–2), bronze (3–4), gold (5–6) and black (7 and on). Couples see their badge and the four tiers on their account and on "My reviews".
