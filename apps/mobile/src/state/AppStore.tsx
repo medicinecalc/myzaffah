@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { cityById, citiesIn, regionById, type City, type RegionId } from '../data/regions';
 import { setCurrency as applyCurrency, type CurrencyCode } from '../lib/currency';
 import { setLang, type Lang } from '../lib/i18n';
+import { SAMPLE_HONORS } from '../lib/honors';
 import { BUDGET_TEMPLATE, type BudgetLine, type EventType } from '../data/planning';
 import { SAMPLE_GUESTS, type Household } from '../data/guests';
 import { SAMPLE_REVIEWS, VENDORS, type MediaItem, type Review, type Vendor } from '../data/vendors';
@@ -57,6 +58,8 @@ type State = {
   quoteRequests: string[];
   /** Leads the vendor has answered with a quote. */
   quotedLeads: string[];
+  /** Years each vendor was given al-Dana, the yearly honor granted by an admin. */
+  honors: Record<string, number[]>;
 };
 
 const INITIAL: State = {
@@ -83,6 +86,7 @@ const INITIAL: State = {
   },
   quoteRequests: [],
   quotedLeads: [],
+  honors: SAMPLE_HONORS,
 };
 
 // Phone numbers, WhatsApp links, emails or social handles shared before a booking
@@ -133,6 +137,10 @@ type Store = State & {
   getVendor: (id: string) => Vendor | undefined;
   reviewsFor: (vendorId: string) => Review[];
   ratingFor: (vendorId: string) => { rating: number; count: number };
+  /** Years the vendor was honored, newest first. */
+  honorsFor: (vendorId: string) => number[];
+  grantHonor: (vendorId: string, year: number) => void;
+  revokeHonor: (vendorId: string, year: number) => void;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -205,6 +213,11 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     () => ({
       ...state,
       ready,
+      honorsFor: (vendorId) => [...(state.honors[vendorId] ?? [])].sort((a, b) => b - a),
+      grantHonor: (vendorId, year) =>
+        patch((s) => ({ honors: { ...s.honors, [vendorId]: [...new Set([...(s.honors[vendorId] ?? []), year])] } })),
+      revokeHonor: (vendorId, year) =>
+        patch((s) => ({ honors: { ...s.honors, [vendorId]: (s.honors[vendorId] ?? []).filter((y) => y !== year) } })),
       signInCouple: (name, contact) => patch(() => ({ session: { kind: 'couple', name, contact } })),
       signInVendor: (vendorId, contact) => patch(() => ({ session: { kind: 'vendor', vendorId, contact } })),
       signOut: () => patch(() => ({ session: null })),

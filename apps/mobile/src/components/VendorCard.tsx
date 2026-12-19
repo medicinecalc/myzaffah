@@ -5,6 +5,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { categoryById } from '../data/categories';
 import type { Vendor } from '../data/vendors';
 import type { CurrencyCode } from '../lib/currency';
+import { honorYear } from '../lib/honors';
+import { HonorPill } from './Pearl';
 import { formatKm, formatPrice } from '../lib/format';
 import { useStore } from '../state/AppStore';
 import { colors, radius, shadow, space } from '../theme';
@@ -12,7 +14,8 @@ import { Photo, Rating, Row, T, Tag } from './ui';
 
 /** The big listing card: photo, name, the vendor's own short description, rating, and quick facts. */
 export function VendorCard({ vendor, distance, currency }: { vendor: Vendor; distance?: number; currency: CurrencyCode }) {
-  const { favorites, toggleFavorite, ratingFor, session } = useStore();
+  const { favorites, toggleFavorite, ratingFor, session, honorsFor } = useStore();
+  const honored = honorsFor(vendor.id).includes(honorYear());
   const saved = favorites.includes(vendor.id);
   const { rating, count } = ratingFor(vendor.id);
   const cat = categoryById(vendor.categoryId);
@@ -36,6 +39,11 @@ export function VendorCard({ vendor, distance, currency }: { vendor: Vendor; dis
           >
             <Ionicons name={saved ? 'heart' : 'heart-outline'} size={20} color={saved ? colors.rose : colors.text} />
           </Pressable>
+        ) : null}
+        {honored ? (
+          <View style={styles.honor}>
+            <HonorPill year={honorYear()} onPhoto />
+          </View>
         ) : null}
         <View style={styles.dots}>
           {vendor.media.slice(0, 5).map((m, i) => (
@@ -76,6 +84,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  honor: { position: 'absolute', top: 14, start: 12 },
   dots: { position: 'absolute', bottom: 10, alignSelf: 'center', flexDirection: 'row', gap: 5 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.6)' },
 });

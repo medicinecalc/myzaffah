@@ -9,6 +9,7 @@ import { useWide } from '../../lib/layout';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ReviewItem } from '../../components/ReviewItem';
 import { Button, Card, Checkbox, Empty, Photo, Progress, Row, Stars, T, Tag } from '../../components/ui';
+import { HonorBanner } from '../../components/Pearl';
 import type { MediaItem } from '../../data/vendors';
 import { categoryById } from '../../data/categories';
 import { cityById, regionById } from '../../data/regions';
@@ -291,6 +292,7 @@ export default function VendorPage() {
               <Fact label={t('يخدم حتى')} value={vendor.travelKm ? t('{0} كم', { 0: ar(vendor.travelKm) }) : t('في موقعه')} />
               <Fact label={t('متوسط الرد')} value={t('ساعتان')} />
             </Row>
+            <HonorBanner years={store.honorsFor(vendor.id)} />
             {tabBar}
             {tabBody}
           </View>
@@ -411,6 +413,8 @@ export default function VendorPage() {
                 <Fact label={t('يخدم حتى')} value={vendor.travelKm ? t('{0} كم', { 0: ar(vendor.travelKm) }) : t('في موقعه')} />
                 <Fact label={t('متوسط الرد')} value={t('ساعتان')} />
               </Row>
+
+              <HonorBanner years={store.honorsFor(vendor.id)} />
 
               {tabBar}
 

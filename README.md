@@ -66,3 +66,7 @@ Countries: Saudi Arabia, the UAE, Jordan, Iraq, Kuwait, Qatar, Bahrain, Oman and
 - All numbers go through `src/lib/format.ts`: Arabic-Indic digits in Arabic, Western digits in English and French.
 - Wrap every new UI string in `t()` and add its English and French to `src/lib/translations.ts`.
 - Couples and vendors never share a login.
+
+## Al-Dana, the yearly vendor honor
+
+Al-Dana ("the pearl", الدانة) is myzaffah's yearly honor for vendors, in the spirit of a Michelin star but drawn as a pearl (`src/lib/honors.ts`, `src/components/Pearl.tsx`). Strong reviews only make a vendor eligible (rated 4.7 or higher from at least 50 reviews); an admin grants it by hand for that year at `/admin/honors`, and nothing is given automatically. Honored vendors show a pearl badge on their cards and a banner on their page, couples can filter search results to honorees, and vendors see their status on their dashboard. The admin page has no sign-in yet; the back end will put it behind an admin login.

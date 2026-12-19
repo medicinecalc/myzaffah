@@ -9,16 +9,20 @@ import { categoryById } from '../../data/categories';
 import { SAMPLE_LEADS } from '../../data/leads';
 import { ar, formatRating } from '../../lib/format';
 import { FREE_BOOKINGS, useStore } from '../../state/AppStore';
+import { Pearl } from '../../components/Pearl';
+import { HONOR_MIN_RATING, HONOR_MIN_REVIEWS, honorYear, isEligible } from '../../lib/honors';
 import { colors, fonts, radius } from '../../theme';
 
 export default function VendorDashboard() {
-  const { session, getVendor, bookings, ratingFor, quotedLeads, quoteLead } = useStore();
+  const { session, getVendor, bookings, ratingFor, quotedLeads, quoteLead, honorsFor } = useStore();
   if (session?.kind !== 'vendor') return null;
   const vendor = getVendor(session.vendorId)!;
   const cat = categoryById(vendor.categoryId);
   const used = bookings[vendor.id] ?? 0;
   const left = Math.max(0, FREE_BOOKINGS - used);
   const { rating, count } = ratingFor(vendor.id);
+  const year = honorYear();
+  const honored = honorsFor(vendor.id).includes(year);
   const leads = SAMPLE_LEADS.map((l) => (quotedLeads.includes(l.id) ? { ...l, status: 'quoted' as const } : l));
   const fresh = leads.filter((l) => l.status === 'new');
 
@@ -56,6 +60,20 @@ export default function VendorDashboard() {
               {left > 0
                 ? t('باقي لكم {0} حجوزات مجانية عبر التطبيق، بعدها يبدأ الاشتراك الشهري.', { 0: ar(left) })
                 : t('انتهت الحجوزات المجانية. فعّلوا الاشتراك لتستمر صفحتكم في الظهور.')}
+            </T>
+          </View>
+        </Card>
+
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 }}>
+          <Pearl size={40} />
+          <View style={{ flex: 1, gap: 4 }}>
+            <T variant="heading">{t('الدانة {0}', { 0: ar(year) })}</T>
+            <T color={colors.textMuted} style={{ fontSize: 13.5, lineHeight: 22 }}>
+              {honored
+                ? t('مبروك! منحكم فريق myzaffah الدانة لهذه السنة، وتظهر على صفحتكم وفي نتائج البحث.')
+                : isEligible({ rating, count })
+                  ? t('تقييماتكم تؤهلكم للترشح. يراجع فريق myzaffah المرشحين ويمنح الدانة لعدد قليل منهم كل سنة.')
+                  : t('يترشح للدانة من حصل على تقييم {0} فأكثر من {1} تقييمًا على الأقل، ثم يراجعه فريق myzaffah.', { 0: ar(HONOR_MIN_RATING.toFixed(1)), 1: ar(HONOR_MIN_REVIEWS) })}
             </T>
           </View>
         </Card>

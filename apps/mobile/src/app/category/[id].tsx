@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { VendorCard } from '../../components/VendorCard';
+import { Pearl } from '../../components/Pearl';
+import { honorYear } from '../../lib/honors';
 import { Checkbox, Chip, Empty, Header, Row, T } from '../../components/ui';
 import { Grid } from '../../components/web/Grid';
 import { Select } from '../../components/web/Select';
@@ -30,7 +32,7 @@ export default function CategoryListing() {
   const params = useLocalSearchParams<{ id: string; city?: string; km?: string }>();
   const id = params.id;
   const cat = categoryById(id);
-  const { region, ratingFor, city: current } = useStore();
+  const { region, ratingFor, honorsFor, city: current } = useStore();
   const wide = useWide();
   const defaultCity =
     params.city && cityById(params.city)?.region === region
@@ -50,10 +52,11 @@ export default function CategoryListing() {
   const [km, setKm] = useState<number>(Number(params.km) || 25);
   const [sort, setSort] = useState<Sort>('rating');
   const [womenOnly, setWomenOnly] = useState(false);
+  const [honoredOnly, setHonoredOnly] = useState(false);
   const city = cityById(cityId)!;
 
   const results = useMemo(() => {
-    return VENDORS.filter((v) => v.categoryId === id && (!womenOnly || v.womenOnlyStaff))
+    return VENDORS.filter((v) => v.categoryId === id && (!womenOnly || v.womenOnlyStaff) && (!honoredOnly || honorsFor(v.id).includes(honorYear())))
       .map((v) => ({ v, d: distanceKm(city.center, v.location) }))
       .filter(({ v, d }) => d <= km || (v.travelKm !== undefined && d <= v.travelKm))
       .sort((a, b) => {
@@ -61,7 +64,7 @@ export default function CategoryListing() {
         if (sort === 'price') return a.v.priceFrom - b.v.priceFrom;
         return ratingFor(b.v.id).rating - ratingFor(a.v.id).rating;
       });
-  }, [id, city, km, sort, womenOnly, ratingFor]);
+  }, [id, city, km, sort, womenOnly, honoredOnly, ratingFor, honorsFor]);
 
   if (!cat) return <Empty icon="alert-circle" title={t('القسم غير موجود')} />;
 
@@ -123,6 +126,14 @@ export default function CategoryListing() {
               {t('الطاقم')}
             </T>
             <Checkbox checked={womenOnly} onPress={() => setWomenOnly((x) => !x)} label={t('طاقم نسائي فقط')} />
+            <View style={styles.divider} />
+            <Row gap={8}>
+              <Pearl size={18} />
+              <T variant="label" weight="bold">
+                {t('الدانة {0}', { 0: ar(honorYear()) })}
+              </T>
+            </Row>
+            <Checkbox checked={honoredOnly} onPress={() => setHonoredOnly((x) => !x)} label={t('الحاصلون على الدانة فقط')} />
             <View style={styles.divider} />
             <T variant="caption" color={colors.textMuted} style={{ fontSize: 13, lineHeight: 21 }}>
               {cat.mobile
@@ -219,6 +230,7 @@ export default function CategoryListing() {
               <Chip label={t('الأقرب')} icon="navigate" selected={sort === 'nearest'} onPress={() => setSort('nearest')} />
               <Chip label={t('الأقل سعرًا')} icon="pricetag" selected={sort === 'price'} onPress={() => setSort('price')} />
               <Chip label={t('طاقم نسائي')} icon="woman" selected={womenOnly} onPress={() => setWomenOnly((x) => !x)} />
+              <Chip label={t('الدانة {0}', { 0: ar(honorYear()) })} icon="ellipse" selected={honoredOnly} onPress={() => setHonoredOnly((x) => !x)} />
             </ScrollView>
           </View>
         }
