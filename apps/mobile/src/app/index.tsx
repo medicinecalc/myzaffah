@@ -6,13 +6,18 @@ import { StarPattern } from '../components/Pattern';
 import { PrefsBar } from '../components/PrefsBar';
 import { ArchFrame, Button, T } from '../components/ui';
 import { useStore } from '../state/AppStore';
+import { DesktopHome } from '../components/web/DesktopHome';
+import { useWide } from '../lib/layout';
 import { colors, fonts } from '../theme';
 
 /** Welcome: couples and vendors each have their own, separate login. */
 export default function Welcome() {
   const { session, wedding } = useStore();
+  const wide = useWide();
   if (session?.kind === 'couple') return <Redirect href={wedding ? '/home' : '/auth/onboarding'} />;
   if (session?.kind === 'vendor') return <Redirect href="/dashboard" />;
+  // On a computer, visitors land on the full website home page.
+  if (wide) return <DesktopHome />;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.primary }}>

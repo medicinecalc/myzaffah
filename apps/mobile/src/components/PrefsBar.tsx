@@ -4,6 +4,7 @@ import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { CURRENCIES, currencyName, currencySymbol } from '../lib/currency';
 import { LANGUAGES, t } from '../lib/i18n';
 import { useStore } from '../state/AppStore';
+import { useWide } from '../lib/layout';
 import { colors, fonts } from '../theme';
 import { T } from './ui';
 
@@ -14,6 +15,7 @@ import { T } from './ui';
 export function PrefsBar({ dark }: { dark?: boolean }) {
   const { language, currency, setLanguage, setCurrency } = useStore();
   const [open, setOpen] = useState<'lang' | 'cur' | null>(null);
+  const wide = useWide();
   const fg = dark ? '#FAF6EE' : colors.text;
   const langLabel = LANGUAGES.find((l) => l.id === language)!.label;
 
@@ -35,8 +37,8 @@ export function PrefsBar({ dark }: { dark?: boolean }) {
       </Pressable>
 
       <Modal visible={open !== null} transparent animationType="fade" onRequestClose={() => setOpen(null)}>
-        <Pressable style={styles.backdrop} onPress={() => setOpen(null)}>
-          <Pressable style={styles.sheet} onPress={() => {}}>
+        <Pressable style={[styles.backdrop, wide && { justifyContent: 'center' }]} onPress={() => setOpen(null)}>
+          <Pressable style={[styles.sheet, wide && { borderRadius: 24 }]} onPress={() => {}}>
             <T variant="section">{open === 'lang' ? t('اللغة') : t('العملة')}</T>
             {open === 'cur' ? (
               <T variant="caption" color={colors.textMuted}>

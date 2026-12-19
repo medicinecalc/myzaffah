@@ -19,6 +19,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ar, formatRating } from '../lib/format';
 import { colors, fonts, radius, shadow, space, tints } from '../theme';
+import { column, useWide } from '../lib/layout';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -77,15 +78,18 @@ export function Screen({
   edges?: ('top' | 'bottom')[];
   footer?: ReactNode;
 }) {
-  const inner = padded ? { paddingHorizontal: space.xl, paddingTop: space.lg, gap: 22 } : undefined;
+  const wide = useWide();
+  const inner = padded ? { paddingHorizontal: space.xl, paddingTop: wide ? 32 : space.lg, gap: 22 } : undefined;
+  // On the desktop website, phone-style screens sit in a centred column under the site menu.
+  const col = wide ? column : undefined;
   return (
     <SafeAreaView edges={edges} style={styles.screen}>
       {scroll ? (
-        <ScrollView contentContainerStyle={[inner, { paddingBottom: 40 }, style]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={[col, inner, { paddingBottom: wide ? 80 : 40 }, style]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {children}
         </ScrollView>
       ) : (
-        <View style={[{ flex: 1 }, inner, style]}>{children}</View>
+        <View style={[{ flex: 1 }, col, inner, style]}>{children}</View>
       )}
       {footer}
     </SafeAreaView>

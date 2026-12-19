@@ -1,3 +1,4 @@
+import { column, useWide } from '../../lib/layout';
 import { backIcon, isRTL, t, writingDirection } from '../../lib/i18n';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -22,6 +23,7 @@ function time(iso: string) {
  * as the vendor agreement requires.
  */
 export default function Chat() {
+  const wide = useWide();
   const { vendorId } = useLocalSearchParams<{ vendorId: string }>();
   const store = useStore();
   const vendor = store.getVendor(vendorId);
@@ -49,7 +51,7 @@ export default function Chat() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom']}>
+    <SafeAreaView style={[{ flex: 1, backgroundColor: colors.bg }, wide && column]} edges={['top', 'bottom']}>
       <Row gap={12} style={styles.header}>
         <RoundButton icon={backIcon()} label={t('رجوع')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
         <Photo seed={vendor.media[0]?.seed} icon={cat?.icon} rounded={20} style={{ width: 40, height: 40 }} />

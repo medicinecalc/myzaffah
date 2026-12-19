@@ -38,6 +38,19 @@ To update the browser version: `npx expo export --platform web`, copy `dist/inde
 
 Right-to-left is forced on iOS and Android through `app.json` (`expo-localization` with `forcesRTL`). On a first launch on a device, close and reopen the app once so the right-to-left layout takes effect.
 
+## Desktop website
+
+On a computer (a browser window 1000 px or wider) the web version is a full website instead of the phone app:
+
+- A top menu replaces the bottom tabs. "الخدمات" opens a menu of all 23 vendor categories in groups.
+- The home page has a large search (service, city, distance in km), category tiles, top-rated vendors and the planning tools.
+- Category pages have filters down the side and a grid of vendors.
+- Vendor pages have a photo mosaic and a quote box that stays in view while scrolling.
+- Planning shows the countdown, checklist, budget and guests on one dashboard.
+- Other screens sit in a centred column under the same menu.
+
+The desktop pieces live in `apps/mobile/src/components/web/`, and `useWide()` in `src/lib/layout.ts` decides which layout to show. Screenshots: `docs/screenshots/desktop/`.
+
 ## Languages and currency
 
 Arabic is the default. English and French are available from the language picker at the top of the welcome and home screens (and in Account). Arabic is right-to-left; English and French switch the layout to left-to-right. Every UI string goes through `t()` in `src/lib/i18n.ts`, with the Arabic text as the key and English and French in `src/lib/translations.ts`. Vendor names, descriptions, reviews and chats stay as people wrote them.

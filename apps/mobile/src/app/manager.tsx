@@ -1,3 +1,4 @@
+import { column, useWide } from '../lib/layout';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -11,13 +12,14 @@ import { colors } from '../theme';
 
 /** Vendor manager: vendors the couple asked for a quote, then the ones they saved. */
 export default function Manager() {
+  const wide = useWide();
   const { favorites, quoteRequests, getVendor } = useStore();
   const contacted = quoteRequests.map(getVendor).filter((v) => v !== undefined);
   const saved = favorites.filter((id) => !quoteRequests.includes(id)).map(getVendor).filter((v) => v !== undefined);
   const cur = (cityId: string) => regionById(cityById(cityId)!.region).currency;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
+    <SafeAreaView style={[{ flex: 1, backgroundColor: colors.bg }, wide && column]} edges={['top']}>
       <Header title={t('مدير مقدمي الخدمات')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/vendors'))} />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 40 }}>
         {contacted.length === 0 && saved.length === 0 ? (

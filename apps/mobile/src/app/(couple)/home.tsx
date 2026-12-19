@@ -13,6 +13,8 @@ import { cityById, citiesIn, regionById } from '../../data/regions';
 import { VENDORS } from '../../data/vendors';
 import { ar, daysUntil, formatGregorian, formatHijri } from '../../lib/format';
 import { useStore } from '../../state/AppStore';
+import { DesktopHome } from '../../components/web/DesktopHome';
+import { useWide } from '../../lib/layout';
 import { colors, fonts, radius, shadow, space } from '../../theme';
 
 /** The five shortcuts most couples need first. */
@@ -21,6 +23,12 @@ const QUICK = ['halls', 'photographers', 'florists', 'dj', 'transport'];
 const TILES = ['halls', 'photographers', 'decor', 'beauty', 'dresses', 'catering', 'bands', 'cakes', 'invitations', 'jewelers', 'planners', 'travel'];
 
 export default function Home() {
+  const wide = useWide();
+  if (wide) return <DesktopHome />;
+  return <PhoneHome />;
+}
+
+function PhoneHome() {
   const { session, wedding, region, ratingFor, checklistDone } = useStore();
   const [q, setQ] = useState('');
   const [quick, setQuick] = useState('florists');

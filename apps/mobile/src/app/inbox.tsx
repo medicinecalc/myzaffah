@@ -1,3 +1,4 @@
+import { column, useWide } from '../lib/layout';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -10,6 +11,7 @@ import { colors, radius } from '../theme';
 
 /** Vendor inbox: every chat with a vendor, newest first. */
 export default function Inbox() {
+  const wide = useWide();
   const { chats, getVendor } = useStore();
   const threads = Object.entries(chats)
     .map(([id, msgs]) => ({ v: getVendor(id), last: msgs[msgs.length - 1] }))
@@ -17,7 +19,7 @@ export default function Inbox() {
     .sort((a, b) => b.last.at.localeCompare(a.last.at));
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
+    <SafeAreaView style={[{ flex: 1, backgroundColor: colors.bg }, wide && column]} edges={['top']}>
       <Header title={t('صندوق الرسائل')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/vendors'))} />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 10 }}>
         {threads.length === 0 ? <Empty icon="chatbubbles-outline" title={t('لا توجد محادثات بعد')} body={t('اطلبوا عرض سعر من صفحة أي مقدم خدمة لبدء محادثة.')} /> : null}

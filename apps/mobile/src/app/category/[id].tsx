@@ -5,7 +5,11 @@ import { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { VendorCard } from '../../components/VendorCard';
-import { Chip, Empty, Header, Row, T } from '../../components/ui';
+import { Checkbox, Chip, Empty, Header, Row, T } from '../../components/ui';
+import { Grid } from '../../components/web/Grid';
+import { Select } from '../../components/web/Select';
+import { SiteFooter, Wrap } from '../../components/web/Site';
+import { useWide } from '../../lib/layout';
 import { categoryById } from '../../data/categories';
 import { DISTANCE_OPTIONS, cityById, citiesIn, regionById } from '../../data/regions';
 import { VENDORS } from '../../data/vendors';
@@ -23,14 +27,21 @@ type Sort = 'rating' | 'nearest' | 'price';
  * (DJs, photographers, transport) also match when their travel distance reaches the city.
  */
 export default function CategoryListing() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const params = useLocalSearchParams<{ id: string; city?: string; km?: string }>();
+  const id = params.id;
   const cat = categoryById(id);
   const { region, wedding, ratingFor } = useStore();
+  const wide = useWide();
   const reg = regionById(region);
-  const defaultCity = wedding && cityById(wedding.cityId)?.region === region ? wedding.cityId : citiesIn(region)[0].id;
+  const defaultCity =
+    params.city && cityById(params.city)?.region === region
+      ? params.city
+      : wedding && cityById(wedding.cityId)?.region === region
+        ? wedding.cityId
+        : citiesIn(region)[0].id;
   const [cityId, setCityId] = useState(defaultCity);
   const [pickCity, setPickCity] = useState(false);
-  const [km, setKm] = useState<number>(25);
+  const [km, setKm] = useState<number>(Number(params.km) || 25);
   const [sort, setSort] = useState<Sort>('rating');
   const [womenOnly, setWomenOnly] = useState(false);
   const city = cityById(cityId)!;
@@ -47,6 +58,91 @@ export default function CategoryListing() {
   }, [id, city, km, sort, womenOnly, ratingFor]);
 
   if (!cat) return <Empty icon="alert-circle" title={t('القسم غير موجود')} />;
+
+  if (wide) {
+    const sorts: [Sort, string][] = [
+      ['rating', t('الأعلى تقييمًا')],
+      ['nearest', t('الأقرب')],
+      ['price', t('الأقل سعرًا')],
+    ];
+    return (
+      <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ flexGrow: 1 }}>
+        <Wrap style={{ paddingTop: 28 }}>
+          <Row gap={6}>
+            <Pressable onPress={() => router.push('/')} accessibilityRole="link">
+              <T variant="caption" color={colors.textMuted} style={{ fontSize: 13.5 }}>
+                {t('الرئيسية')}
+              </T>
+            </Pressable>
+            <T variant="caption" color={colors.textMuted} style={{ fontSize: 13.5 }}>
+              / {t(cat.name)}
+            </T>
+          </Row>
+          <View style={{ marginTop: 8, gap: 4 }}>
+            <T style={{ fontFamily: fonts.display, fontSize: 42, lineHeight: 56 }}>{t('{0} في {1}', { 0: t(cat.name), 1: t(city.name) })}</T>
+            <T color={colors.textMuted} style={{ fontSize: 15 }}>
+              {t('{0} مقدمي خدمة ضمن {1} كم من {2}', { 0: ar(results.length), 1: ar(km), 2: t(city.name) })}
+            </T>
+          </View>
+        </Wrap>
+        <Wrap style={{ flexDirection: 'row', gap: 32, paddingTop: 26, alignItems: 'flex-start' }}>
+          <View style={styles.side}>
+            <T variant="label" weight="bold">
+              {t('المدينة والمسافة')}
+            </T>
+            <Select label={t('المدينة')} value={cityId} onChange={setCityId} options={citiesIn(region).map((c) => ({ value: c.id, label: t(c.name) }))} />
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {DISTANCE_OPTIONS.map((d) => (
+                <Pressable key={d} onPress={() => setKm(d)} accessibilityRole="button" accessibilityState={{ selected: km === d }} style={[styles.km, { height: 50 }, km === d && styles.kmOn]}>
+                  <T style={{ fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20 }} color={km === d ? '#fff' : colors.text}>
+                    {ar(d)}
+                  </T>
+                  <T variant="caption" color={km === d ? colors.goldLight : colors.textMuted} style={{ fontSize: 10.5, lineHeight: 14 }}>
+                    {t('كم')}
+                  </T>
+                </Pressable>
+              ))}
+            </View>
+            <View style={styles.divider} />
+            <T variant="label" weight="bold">
+              {t('ترتيب حسب')}
+            </T>
+            <View style={{ gap: 8 }}>
+              {sorts.map(([k, label]) => (
+                <Checkbox key={k} checked={sort === k} onPress={() => setSort(k)} label={label} />
+              ))}
+            </View>
+            <View style={styles.divider} />
+            <T variant="label" weight="bold">
+              {t('الطاقم')}
+            </T>
+            <Checkbox checked={womenOnly} onPress={() => setWomenOnly((x) => !x)} label={t('طاقم نسائي فقط')} />
+            <View style={styles.divider} />
+            <T variant="caption" color={colors.textMuted} style={{ fontSize: 13, lineHeight: 21 }}>
+              {cat.mobile
+                ? t('يظهر أيضًا مقدمو الخدمة الذين يتنقلون إلى مدينتكم من مدن قريبة.')
+                : t('تظهر الأماكن الواقعة ضمن المسافة التي اخترتموها.')}
+            </T>
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            {results.length ? (
+              <Grid cols={3} gap={22} min={250}>
+                {results.map(({ v, d }) => (
+                  <VendorCard key={v.id} vendor={v} distance={d} currency={reg.currency} />
+                ))}
+              </Grid>
+            ) : (
+              <View style={[styles.filter, { paddingVertical: 40 }]}>
+                <Empty icon="search" title={t('لا يوجد مقدمو خدمة ضمن هذه المسافة')} body={t('جرّبوا مسافة أكبر أو مدينة أخرى. نضيف مقدمي خدمات جدد كل أسبوع.')} />
+              </View>
+            )}
+          </View>
+        </Wrap>
+        <View style={{ flex: 1 }} />
+        <SiteFooter />
+      </ScrollView>
+    );
+  }
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
@@ -143,6 +239,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   divider: { height: 1, backgroundColor: colors.border },
+  side: { width: 290, backgroundColor: colors.surface, borderRadius: 22, borderWidth: 1, borderColor: colors.border, padding: 22, gap: 14 },
   km: { flex: 1, height: 56, borderRadius: 12, backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
   kmOn: { backgroundColor: colors.primary, borderColor: colors.primary },
 });
