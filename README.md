@@ -42,6 +42,7 @@ Right-to-left is forced on iOS and Android through `app.json` (`expo-localizatio
 
 On a computer (a browser window 1000 px or wider) the web version is a full website instead of the phone app:
 
+- The top bar has the country and city picker (a drop-down of countries with a side menu of cities), the language and the currency. Picking a city in another country switches to that country's currency.
 - A top menu replaces the bottom tabs. "الخدمات" opens a menu of all 23 vendor categories in groups.
 - The home page has a large search (service, city, distance in km), category tiles, top-rated vendors and the planning tools.
 - Category pages have filters down the side and a grid of vendors.

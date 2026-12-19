@@ -3,7 +3,6 @@ import { router, usePathname, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { categoryById } from '../../data/categories';
-import { cityById, citiesIn } from '../../data/regions';
 import { t } from '../../lib/i18n';
 import { SITE_MAX } from '../../lib/layout';
 import { useStore } from '../../state/AppStore';
@@ -62,13 +61,12 @@ function MenuLink({ label, onPress, strong }: { label: string; onPress: () => vo
  * then the main menu. "الخدمات" opens a menu of all vendor categories.
  */
 export function SiteHeader() {
-  const { session, wedding, region } = useStore();
+  const { session } = useStore();
   const pathname = usePathname();
   const { height } = useWindowDimensions();
   const [menu, setMenu] = useState(false);
   const isCouple = session?.kind === 'couple';
   const isVendor = session?.kind === 'vendor';
-  const city = (wedding && cityById(wedding.cityId)) || citiesIn(region)[0];
 
   const go = (href: Href) => {
     setMenu(false);
@@ -144,14 +142,6 @@ export function SiteHeader() {
           </View>
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            {isCouple ? (
-              <Pressable onPress={() => go('/account')} style={styles.cityPill} accessibilityLabel={t('تغيير الدولة والمدينة')}>
-                <Ionicons name="location" size={14} color={colors.gold} />
-                <T variant="label" style={{ fontSize: 14 }} color={colors.primary}>
-                  {t(city.name)}
-                </T>
-              </Pressable>
-            ) : null}
             {session ? (
               <Pressable
                 onPress={() => go(isVendor ? '/vendor-account' : '/account')}

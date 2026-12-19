@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, type Href } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { CATEGORIES, categoryById } from '../../data/categories';
 import { CHECKLIST_TEMPLATE } from '../../data/planning';
@@ -21,13 +21,14 @@ const FEATURED = ['halls', 'photographers', 'florists', 'dresses', 'cakes', 'ban
 
 /** The desktop website's home page, for visitors and signed-in couples. */
 export function DesktopHome() {
-  const { session, wedding, region, ratingFor, checklistDone, budget, guests } = useStore();
+  const { session, wedding, region, ratingFor, checklistDone, budget, guests, city: home } = useStore();
   const reg = regionById(region);
   const cities = citiesIn(region);
-  const home = (wedding && cityById(wedding.cityId)?.region === region && cityById(wedding.cityId)) || cities[0];
   const [catId, setCatId] = useState('halls');
   const [cityId, setCityId] = useState(home.id);
   const [km, setKm] = useState(25);
+  // Follow the city picked at the top of the page.
+  useEffect(() => setCityId(home.id), [home.id]);
   const [allCats, setAllCats] = useState(false);
   const isCouple = session?.kind === 'couple';
 

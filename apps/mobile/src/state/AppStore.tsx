@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { regionById, type RegionId } from '../data/regions';
+import { cityById, citiesIn, regionById, type City, type RegionId } from '../data/regions';
 import { setCurrency as applyCurrency, type CurrencyCode } from '../lib/currency';
 import { setLang, type Lang } from '../lib/i18n';
 import { BUDGET_TEMPLATE, type BudgetLine, type EventType } from '../data/planning';
@@ -36,6 +36,8 @@ export type DisputeReason = 'not_customer' | 'insulting' | 'wrong_vendor' | 'fal
 type State = {
   session: Session;
   region: RegionId;
+  /** City picked at the top of the app; vendors are searched around it. Null means the country's first city. */
+  cityId: string | null;
   /** Interface language; Arabic is the default. */
   language: Lang;
   /** Currency prices are shown in. Defaults to the chosen country's own currency. */
@@ -60,6 +62,7 @@ type State = {
 const INITIAL: State = {
   session: null,
   region: 'SA',
+  cityId: null,
   language: 'ar',
   currency: 'SAR',
   wedding: null,
@@ -102,6 +105,10 @@ type Store = State & {
   signInVendor: (vendorId: string, contact: string) => void;
   signOut: () => void;
   setRegion: (r: RegionId) => void;
+  /** Picks a city, switching to its country (and that country's currency) when needed. */
+  setCity: (cityId: string) => void;
+  /** The city everything is shown around: the picked one, else the wedding's, else the country's first. */
+  city: City;
   setLanguage: (l: Lang) => void;
   setCurrency: (c: CurrencyCode) => void;
   saveWedding: (w: Wedding) => void;
@@ -188,6 +195,12 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   setLang(state.language);
   applyCurrency(state.currency);
 
+  const pick = (id?: string | null) => {
+    const c = id ? cityById(id) : undefined;
+    return c && c.region === state.region ? c : undefined;
+  };
+  const currentCity = pick(state.cityId) ?? pick(state.wedding?.cityId) ?? citiesIn(state.region)[0];
+
   const store = useMemo<Store>(
     () => ({
       ...state,
@@ -196,7 +209,15 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       signInVendor: (vendorId, contact) => patch(() => ({ session: { kind: 'vendor', vendorId, contact } })),
       signOut: () => patch(() => ({ session: null })),
       // Picking a country also switches to that country's currency; the person can change it after.
-      setRegion: (region) => patch(() => ({ region, currency: regionById(region).currency })),
+      setRegion: (region) => patch(() => ({ region, cityId: null, currency: regionById(region).currency })),
+      setCity: (id) =>
+        patch((s) => {
+          const c = cityById(id);
+          if (!c) return {};
+          // A new country also brings its own currency; the same country keeps the person's chosen currency.
+          return c.region === s.region ? { cityId: id } : { cityId: id, region: c.region, currency: regionById(c.region).currency };
+        }),
+      city: currentCity,
       setLanguage: (language) => patch(() => ({ language })),
       setCurrency: (currency) => patch(() => ({ currency })),
       saveWedding: (wedding) => patch(() => ({ wedding })),

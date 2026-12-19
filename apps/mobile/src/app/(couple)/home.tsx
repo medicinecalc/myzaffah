@@ -29,11 +29,10 @@ export default function Home() {
 }
 
 function PhoneHome() {
-  const { session, wedding, region, ratingFor, checklistDone } = useStore();
+  const { session, wedding, region, ratingFor, checklistDone, city } = useStore();
   const [q, setQ] = useState('');
   const [quick, setQuick] = useState('florists');
   const reg = regionById(region);
-  const city = (wedding && cityById(wedding.cityId)) || citiesIn(region)[0];
   const name = session?.kind === 'couple' ? session.name : '';
 
   const matches = useMemo(() => {
@@ -59,12 +58,6 @@ function PhoneHome() {
       <Row style={{ justifyContent: 'space-between' }}>
         <PrefsBar />
         <Row gap={8}>
-          <Pressable onPress={() => router.push('/account')} style={styles.cityPill} accessibilityLabel={t('تغيير الدولة والمدينة')}>
-            <Ionicons name="location" size={14} color={colors.gold} />
-            <T variant="label" style={{ fontSize: 13 }}>
-              {t(city.name)}
-            </T>
-          </Pressable>
           <Pressable style={styles.bell} accessibilityLabel={t('صندوق الرسائل')} onPress={() => router.push('/inbox')}>
             <Ionicons name="notifications-outline" size={18} color={colors.text} />
             <View style={styles.bellDot} />

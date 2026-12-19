@@ -12,7 +12,7 @@ import { useStore } from '../../state/AppStore';
 import { colors, fonts, radius, shadow } from '../../theme';
 
 export default function Account() {
-  const { session, wedding, region, setRegion, saveWedding, signOut, chats, getVendor } = useStore();
+  const { session, wedding, region, setRegion, setCity, saveWedding, signOut, chats, getVendor } = useStore();
   if (session?.kind !== 'couple') return null;
   const initial = (session.name || t('ع')).trim().charAt(0);
   const threads = Object.keys(chats).map(getVendor).filter((v) => v !== undefined);
@@ -74,7 +74,10 @@ export default function Account() {
         {wedding ? (
           <Row style={{ flexWrap: 'wrap' }}>
             {citiesIn(region).map((c) => (
-              <Chip key={c.id} label={t(c.name)} icon="location" selected={wedding.cityId === c.id} onPress={() => saveWedding({ ...wedding, cityId: c.id })} />
+              <Chip key={c.id} label={t(c.name)} icon="location" selected={wedding.cityId === c.id} onPress={() => {
+                  saveWedding({ ...wedding, cityId: c.id });
+                  setCity(c.id);
+                }} />
             ))}
           </Row>
         ) : null}

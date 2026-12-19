@@ -460,6 +460,8 @@ export const EN: Record<string, string> = {
   "التصوير والترفيه": "Photo and entertainment",
   "العروس والعريس": "Bride and groom",
   "التفاصيل": "The details",
+  "الدولة": "Country",
+  "نعرض لكم مقدمي الخدمات حول المدينة التي تختارونها. تتغير العملة عند تغيير الدولة.": "We show vendors around the city you choose. The currency changes when you change country.",
 };
 
 export const FR: Record<string, string> = {
@@ -921,4 +923,6 @@ export const FR: Record<string, string> = {
   "التصوير والترفيه": "Photo et animation",
   "العروس والعريس": "Les mariés",
   "التفاصيل": "Les détails",
+  "الدولة": "Pays",
+  "نعرض لكم مقدمي الخدمات حول المدينة التي تختارونها. تتغير العملة عند تغيير الدولة.": "Nous affichons les prestataires autour de la ville choisie. La devise change avec le pays.",
 };

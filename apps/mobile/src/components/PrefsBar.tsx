@@ -7,12 +7,13 @@ import { useStore } from '../state/AppStore';
 import { useWide } from '../lib/layout';
 import { colors, fonts } from '../theme';
 import { T } from './ui';
+import { LocationPicker } from './LocationPicker';
 
 /**
- * Language and currency pickers shown at the top of the app.
+ * Country and city, language and currency pickers shown at the top of the app.
  * Prices everywhere convert to the chosen currency; picking a country resets it to that country's own.
  */
-export function PrefsBar({ dark }: { dark?: boolean }) {
+export function PrefsBar({ dark, location = true }: { dark?: boolean; location?: boolean }) {
   const { language, currency, setLanguage, setCurrency } = useStore();
   const [open, setOpen] = useState<'lang' | 'cur' | null>(null);
   const wide = useWide();
@@ -20,7 +21,8 @@ export function PrefsBar({ dark }: { dark?: boolean }) {
   const langLabel = LANGUAGES.find((l) => l.id === language)!.label;
 
   return (
-    <View style={{ flexDirection: 'row', gap: 8 }}>
+    <View style={{ flexDirection: 'row', gap: 8, flexShrink: 1 }}>
+      {location ? <LocationPicker dark={dark} /> : null}
       <Pressable onPress={() => setOpen('lang')} style={[styles.pill, dark && styles.pillDark]} accessibilityRole="button" accessibilityLabel={t('اللغة')}>
         <Ionicons name="globe-outline" size={15} color={dark ? colors.goldLight : colors.gold} />
         <T variant="label" color={fg} style={{ fontSize: 13 }}>

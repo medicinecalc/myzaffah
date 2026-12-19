@@ -1,7 +1,7 @@
 import { t } from '../../lib/i18n';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { VendorCard } from '../../components/VendorCard';
@@ -30,17 +30,24 @@ export default function CategoryListing() {
   const params = useLocalSearchParams<{ id: string; city?: string; km?: string }>();
   const id = params.id;
   const cat = categoryById(id);
-  const { region, wedding, ratingFor } = useStore();
+  const { region, ratingFor, city: current } = useStore();
   const wide = useWide();
   const reg = regionById(region);
   const defaultCity =
     params.city && cityById(params.city)?.region === region
       ? params.city
-      : wedding && cityById(wedding.cityId)?.region === region
-        ? wedding.cityId
-        : citiesIn(region)[0].id;
+      : current.id;
   const [cityId, setCityId] = useState(defaultCity);
   const [pickCity, setPickCity] = useState(false);
+  // Follow the city picked at the top of the page.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    setCityId(current.id);
+  }, [current.id]);
   const [km, setKm] = useState<number>(Number(params.km) || 25);
   const [sort, setSort] = useState<Sort>('rating');
   const [womenOnly, setWomenOnly] = useState(false);
