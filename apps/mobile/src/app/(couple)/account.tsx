@@ -3,7 +3,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { PrefsBar } from '../../components/PrefsBar';
-import { EliteCard } from '../../components/EliteBadge';
 import { StarPattern } from '../../components/Pattern';
 import { Button, Card, Chip, PageTitle, Row, Screen, T, Tag } from '../../components/ui';
 import { EVENT_TYPES } from '../../data/planning';
@@ -13,7 +12,7 @@ import { useStore } from '../../state/AppStore';
 import { colors, fonts, radius, shadow } from '../../theme';
 
 export default function Account() {
-  const { session, wedding, region, setRegion, setCity, saveWedding, signOut, chats, getVendor, eliteSince, reviews } = useStore();
+  const { session, wedding, region, setRegion, setCity, saveWedding, signOut, chats, getVendor } = useStore();
   if (session?.kind !== 'couple') return null;
   const initial = (session.name || t('ع')).trim().charAt(0);
   const threads = Object.keys(chats).map(getVendor).filter((v) => v !== undefined);
@@ -40,10 +39,6 @@ export default function Account() {
           </T>
         </View>
       </View>
-
-      <Card>
-        <EliteCard since={eliteSince} reviews={reviews.filter((r) => r.id.startsWith('u-')).length} />
-      </Card>
 
       {threads.length ? (
         <Card style={{ gap: 10 }}>
