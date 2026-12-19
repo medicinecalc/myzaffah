@@ -43,8 +43,9 @@ function PhoneHome() {
 
   const topRated = useMemo(
     () =>
-      VENDORS.filter((v) => v.cityId === city.id)
-        .sort((a, b) => ratingFor(b.id).rating - ratingFor(a.id).rating)
+      // The city's own vendors first, then the best of the rest of the country.
+      VENDORS.filter((v) => cityById(v.cityId)!.region === city.region)
+        .sort((a, b) => Number(b.cityId === city.id) - Number(a.cityId === city.id) || ratingFor(b.id).rating - ratingFor(a.id).rating)
         .slice(0, 6),
     [city.id, ratingFor],
   );

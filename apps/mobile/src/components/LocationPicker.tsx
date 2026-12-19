@@ -43,6 +43,10 @@ export function LocationPicker({ dark }: { dark?: boolean }) {
   const SIDE_W = 190;
   const towardLeft = box ? box.x + box.w / 2 > width / 2 : false;
   const listLeft = box ? (towardLeft ? box.x + box.w - LIST_W : box.x) : 0;
+  // The side menu lines up with the country under the pointer, without running past the list's end.
+  const ROW_H = 42;
+  const hoverIndex = REGIONS.findIndex((r) => r.id === hover);
+  const sideTop = -1 + Math.max(0, Math.min(hoverIndex, REGIONS.length - citiesIn(hover).length)) * ROW_H;
 
   return (
     <>
@@ -81,7 +85,7 @@ export function LocationPicker({ dark }: { dark?: boolean }) {
                   </Pressable>
                 );
               })}
-              <View style={[styles.side, { width: SIDE_W }, towardLeft ? { right: LIST_W - 4 } : { left: LIST_W - 4 }]}>
+              <View style={[styles.side, { width: SIDE_W, top: sideTop }, towardLeft ? { right: LIST_W - 4 } : { left: LIST_W - 4 }]}>
                 <T variant="caption" weight="bold" color={colors.goldText} style={styles.head}>
                   {t('المدينة')}
                 </T>

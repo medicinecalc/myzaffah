@@ -11,7 +11,7 @@ import { Select } from '../../components/web/Select';
 import { SiteFooter, Wrap } from '../../components/web/Site';
 import { useWide } from '../../lib/layout';
 import { categoryById } from '../../data/categories';
-import { DISTANCE_OPTIONS, cityById, citiesIn, regionById } from '../../data/regions';
+import { DISTANCE_OPTIONS, cityById, citiesIn, currencyOfCity } from '../../data/regions';
 import { VENDORS } from '../../data/vendors';
 import { ar } from '../../lib/format';
 import { distanceKm } from '../../lib/geo';
@@ -32,7 +32,6 @@ export default function CategoryListing() {
   const cat = categoryById(id);
   const { region, ratingFor, city: current } = useStore();
   const wide = useWide();
-  const reg = regionById(region);
   const defaultCity =
     params.city && cityById(params.city)?.region === region
       ? params.city
@@ -135,7 +134,7 @@ export default function CategoryListing() {
             {results.length ? (
               <Grid cols={3} gap={22} min={250}>
                 {results.map(({ v, d }) => (
-                  <VendorCard key={v.id} vendor={v} distance={d} currency={reg.currency} />
+                  <VendorCard key={v.id} vendor={v} distance={d} currency={currencyOfCity(v.cityId)} />
                 ))}
               </Grid>
             ) : (
@@ -223,7 +222,7 @@ export default function CategoryListing() {
             </ScrollView>
           </View>
         }
-        renderItem={({ item }) => <VendorCard vendor={item.v} distance={item.d} currency={reg.currency} />}
+        renderItem={({ item }) => <VendorCard vendor={item.v} distance={item.d} currency={currencyOfCity(item.v.cityId)} />}
         ListEmptyComponent={
           <Empty icon="search" title={t('لا يوجد مقدمو خدمة ضمن هذه المسافة')} body={t('جرّبوا مسافة أكبر أو مدينة أخرى. نضيف مقدمي خدمات جدد كل أسبوع.')} />
         }

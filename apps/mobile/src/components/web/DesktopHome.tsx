@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { CATEGORIES, categoryById } from '../../data/categories';
 import { CHECKLIST_TEMPLATE } from '../../data/planning';
-import { DISTANCE_OPTIONS, cityById, citiesIn, regionById } from '../../data/regions';
+import { DISTANCE_OPTIONS, REGIONS, cityById, citiesIn, currencyOfCity, regionById } from '../../data/regions';
 import { VENDORS } from '../../data/vendors';
 import { ar, daysUntil, formatGregorian, formatHijri, formatPrice, formatRating } from '../../lib/format';
 import { t } from '../../lib/i18n';
@@ -34,8 +34,9 @@ export function DesktopHome() {
 
   const top = useMemo(
     () =>
-      VENDORS.filter((v) => v.cityId === home.id)
-        .sort((a, b) => ratingFor(b.id).rating - ratingFor(a.id).rating)
+      // The city's own vendors first, then the best of the rest of the country.
+      VENDORS.filter((v) => cityById(v.cityId)!.region === home.region)
+        .sort((a, b) => Number(b.cityId === home.id) - Number(a.cityId === home.id) || ratingFor(b.id).rating - ratingFor(a.id).rating)
         .slice(0, 4),
     [home.id, ratingFor],
   );
@@ -58,7 +59,7 @@ export function DesktopHome() {
               {isCouple ? t('أهلًا {0}، لنكمل تجهيز فرحكم', { 0: session.name }) : t('كل ما تحتاجونه لزفافكم، في مكان واحد')}
             </T>
             <T color="#D8E4DE" style={{ fontSize: 18, lineHeight: 34, maxWidth: 580 }}>
-              {t('قاعات، مصورات، زفّات وزهور في السعودية والإمارات والأردن والعراق، مع قائمة مهام وميزانية وضيوف تخطط بها العائلة معًا.')}
+              {t('قاعات، مصورات، زفّات وزهور في الخليج والشام والعراق، مع قائمة مهام وميزانية وضيوف تخطط بها العائلة معًا.')}
             </T>
             <View style={styles.searchBox}>
               <Select label={t('ماذا تبحثون عنه؟')} value={catId} onChange={setCatId} minWidth={180} options={CATEGORIES.map((c) => ({ value: c.id, label: t(c.name) }))} />
@@ -73,7 +74,7 @@ export function DesktopHome() {
             </View>
             <View style={{ flexDirection: 'row', gap: 28, marginTop: 6, flexWrap: 'wrap' }}>
               <Stat n={ar(CATEGORIES.length)} label={t('قسمًا للخدمات')} />
-              <Stat n={ar(4)} label={t('دول')} />
+              <Stat n={ar(REGIONS.length)} label={t('دول')} />
               <T variant="label" color={colors.onPrimaryMuted} style={{ fontFamily: fonts.regular, alignSelf: 'center' }}>
                 {t('أقسام رجال ونساء عند الطلب')}
               </T>
@@ -142,7 +143,7 @@ export function DesktopHome() {
         <SectionTitle title={t('مختارات في {0}', { 0: t(home.name) })} sub={t('الأعلى تقييمًا في مدينتكم')} />
         <Grid cols={4} gap={24} min={240}>
           {top.map((v) => (
-            <VendorCard key={v.id} vendor={v} currency={reg.currency} />
+            <VendorCard key={v.id} vendor={v} currency={currencyOfCity(v.cityId)} />
           ))}
         </Grid>
       </Wrap>

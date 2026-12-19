@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { StarPattern } from '../../components/Pattern';
 import { Button, Card, Chip, Field, PageTitle, Row, Screen, T, Tag } from '../../components/ui';
 import type { Household, Rsvp, Side } from '../../data/guests';
-import { cityById, regionById } from '../../data/regions';
+import { cityById, regionById, type RegionId } from '../../data/regions';
 import { ar, formatGregorian, formatPrice, toWesternDigits } from '../../lib/format';
 import { downloadInvite, inviteSvg } from '../../lib/invite';
 import { useStore } from '../../state/AppStore';
@@ -18,7 +18,7 @@ const RSVP_TAG: Record<Rsvp, { label: string; tone: 'green' | 'gold' | 'rose' }>
 };
 
 /** Price of the WhatsApp invitations add-on, per wedding (couples browse for free). */
-const INVITES_ADDON = { SA: 79, AE: 79, JO: 15, IQ: 30000 } as const;
+const INVITES_ADDON: Record<RegionId, number> = { SA: 79, AE: 79, JO: 15, IQ: 30000, KW: 7, QA: 79, BH: 8, OM: 8, LB: 21 };
 
 export default function Guests() {
   const store = useStore();

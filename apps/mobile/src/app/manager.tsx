@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScrollView } from 'react-native';
 import { VendorCard } from '../components/VendorCard';
 import { Empty, Header, T } from '../components/ui';
-import { cityById, regionById } from '../data/regions';
+import { currencyOfCity } from '../data/regions';
 import { t } from '../lib/i18n';
 import { useStore } from '../state/AppStore';
 import { colors } from '../theme';
@@ -16,7 +16,6 @@ export default function Manager() {
   const { favorites, quoteRequests, getVendor } = useStore();
   const contacted = quoteRequests.map(getVendor).filter((v) => v !== undefined);
   const saved = favorites.filter((id) => !quoteRequests.includes(id)).map(getVendor).filter((v) => v !== undefined);
-  const cur = (cityId: string) => regionById(cityById(cityId)!.region).currency;
 
   return (
     <SafeAreaView style={[{ flex: 1, backgroundColor: colors.bg }, wide && column]} edges={['top']}>
@@ -29,7 +28,7 @@ export default function Manager() {
           <View style={{ gap: 12 }}>
             <T variant="heading">{t('طلبتم منهم عرض سعر')}</T>
             {contacted.map((v) => (
-              <VendorCard key={v.id} vendor={v} currency={cur(v.cityId)} />
+              <VendorCard key={v.id} vendor={v} currency={currencyOfCity(v.cityId)} />
             ))}
           </View>
         ) : null}
@@ -37,7 +36,7 @@ export default function Manager() {
           <View style={{ gap: 12 }}>
             <T variant="heading">{t('المحفوظون')}</T>
             {saved.map((v) => (
-              <VendorCard key={v.id} vendor={v} currency={cur(v.cityId)} />
+              <VendorCard key={v.id} vendor={v} currency={currencyOfCity(v.cityId)} />
             ))}
           </View>
         ) : null}

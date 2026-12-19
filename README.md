@@ -56,7 +56,9 @@ The desktop pieces live in `apps/mobile/src/components/web/`, and `useWide()` in
 
 Arabic is the default. English and French are available from the language picker at the top of the welcome and home screens (and in Account). Arabic is right-to-left; English and French switch the layout to left-to-right. Every UI string goes through `t()` in `src/lib/i18n.ts`, with the Arabic text as the key and English and French in `src/lib/translations.ts`. Vendor names, descriptions, reviews and chats stay as people wrote them.
 
-The currency picker sits beside it. Prices are stored in each vendor's own currency and shown in the chosen one (`src/lib/currency.ts`); picking a country resets the currency to that country's own. SAR, AED and JOD are pegged and IQD uses the central bank rate; the euro rate is a sample until the back end supplies live rates.
+The currency picker sits beside it. Prices are stored in each vendor's own currency and shown in the chosen one (`src/lib/currency.ts`); picking a country resets the currency to that country's own. SAR, AED, JOD, BHD, OMR and QAR are pegged and IQD and LBP use the central bank rates; the Kuwaiti dinar (pegged to a basket) and the euro use sample rates until the back end supplies live rates.
+
+Countries: Saudi Arabia, the UAE, Jordan, Iraq, Kuwait, Qatar, Bahrain, Oman and Lebanon, each with its main cities (`src/data/regions.ts`). Lebanon defaults to US dollars because weddings there are priced in dollars; the Lebanese pound is still in the currency picker.
 
 ## Rules the code follows
 

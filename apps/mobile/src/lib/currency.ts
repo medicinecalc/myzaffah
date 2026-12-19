@@ -1,18 +1,24 @@
 import { getLang } from './i18n';
 
-export type CurrencyCode = 'SAR' | 'AED' | 'JOD' | 'IQD' | 'USD' | 'EUR';
+export type CurrencyCode = 'SAR' | 'AED' | 'JOD' | 'IQD' | 'BHD' | 'KWD' | 'OMR' | 'LBP' | 'QAR' | 'USD' | 'EUR';
 
 /**
- * Units per US dollar. SAR, AED and JOD are pegged; IQD is the official Central Bank of Iraq rate;
- * EUR floats, so this is a sample rate until the back end supplies live rates.
+ * Units per US dollar. SAR, AED, JOD, BHD, OMR and QAR are pegged; IQD and LBP are the official
+ * central-bank rates; KWD is pegged to a basket and EUR floats, so those two are sample rates
+ * until the back end supplies live rates.
  */
-const PER_USD: Record<CurrencyCode, number> = { SAR: 3.75, AED: 3.6725, JOD: 0.709, IQD: 1310, USD: 1, EUR: 0.86 };
+const PER_USD: Record<CurrencyCode, number> = { SAR: 3.75, AED: 3.6725, JOD: 0.709, IQD: 1310, BHD: 0.376, KWD: 0.307, OMR: 0.3845, LBP: 89500, QAR: 3.64, USD: 1, EUR: 0.86 };
 
 export const CURRENCIES: { code: CurrencyCode; ar: string; en: string; fr: string; symbolAr: string }[] = [
   { code: 'SAR', ar: 'ريال سعودي', en: 'Saudi riyal', fr: 'Riyal saoudien', symbolAr: 'ر.س' },
   { code: 'AED', ar: 'درهم إماراتي', en: 'UAE dirham', fr: 'Dirham émirati', symbolAr: 'د.إ' },
   { code: 'JOD', ar: 'دينار أردني', en: 'Jordanian dinar', fr: 'Dinar jordanien', symbolAr: 'د.أ' },
   { code: 'IQD', ar: 'دينار عراقي', en: 'Iraqi dinar', fr: 'Dinar irakien', symbolAr: 'د.ع' },
+  { code: 'BHD', ar: 'دينار بحريني', en: 'Bahraini dinar', fr: 'Dinar bahreïni', symbolAr: 'د.ب' },
+  { code: 'KWD', ar: 'دينار كويتي', en: 'Kuwaiti dinar', fr: 'Dinar koweïtien', symbolAr: 'د.ك' },
+  { code: 'OMR', ar: 'ريال عماني', en: 'Omani rial', fr: 'Rial omanais', symbolAr: 'ر.ع' },
+  { code: 'LBP', ar: 'ليرة لبنانية', en: 'Lebanese pound', fr: 'Livre libanaise', symbolAr: 'ل.ل' },
+  { code: 'QAR', ar: 'ريال قطري', en: 'Qatari riyal', fr: 'Riyal qatari', symbolAr: 'ر.ق' },
   { code: 'USD', ar: 'دولار أمريكي', en: 'US dollar', fr: 'Dollar américain', symbolAr: 'دولار' },
   { code: 'EUR', ar: 'يورو', en: 'Euro', fr: 'Euro', symbolAr: 'يورو' },
 ];

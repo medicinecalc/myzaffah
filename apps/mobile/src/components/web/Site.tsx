@@ -231,7 +231,7 @@ export function SiteFooter() {
             myzaffah
           </T>
           <T color={colors.onPrimaryMuted} style={{ maxWidth: 340, fontSize: 14.5, lineHeight: 27 }}>
-            {t('منصة عربية لتخطيط الأفراح في السعودية والإمارات والأردن والعراق.')}
+            {t('منصة عربية لتخطيط الأفراح في الخليج والشام والعراق.')}
           </T>
         </View>
         {col(t('للعرسان'), [
