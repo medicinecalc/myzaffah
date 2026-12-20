@@ -37,6 +37,8 @@ export const CATEGORIES: Category[] = [
   { id: 'invitations', name: 'بطاقات الدعوة', icon: 'mail', mobile: true },
   { id: 'favors', name: 'التوزيعات والهدايا', icon: 'gift', mobile: true },
   { id: 'travel', name: 'شهر العسل والسفر', icon: 'airplane', mobile: false },
+  // Added after sam's quiz answers: cover for the party (cancellation, damage, liability).
+  { id: 'insurance', name: 'تأمين الحفلات', icon: 'shield-checkmark', mobile: true },
 ];
 
 export const categoryById = (id: string) => CATEGORIES.find((c) => c.id === id);

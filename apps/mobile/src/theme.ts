@@ -1,5 +1,7 @@
 // myzaffah visual identity (approved mockups, Dec 2026):
 // deep green and gold, Arabic 8-point star pattern, arch-shaped photo frames.
+// sam's follow-up asked for a more royal Middle Eastern feel: royal blue and crimson
+// accents and Moroccan zellige tiles sit beside the green and gold.
 export const colors = {
   bg: '#FAF6EE',
   surface: '#FFFFFF',
@@ -17,6 +19,12 @@ export const colors = {
   goldLight: '#E7C98A',
   goldSoft: '#F6EEDD',
   goldTrack: '#F1E8D8',
+
+  royal: '#1D3F8A', // royal blue
+  royalDeep: '#132B61',
+  royalSoft: '#E6ECF8',
+  crimson: '#A3242E', // Middle Eastern red
+  crimsonSoft: '#F7E3E4',
 
   rose: '#8E3B4A',
   roseSoft: '#F5E6E9',

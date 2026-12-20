@@ -2,6 +2,11 @@
 import type { LatLng } from '../lib/geo';
 import { cityById } from './regions';
 
+export type LicenceKind = 'trade' | 'commercial' | 'municipal' | 'freelance';
+
+/** Vendors may upload up to this many photos; videos are links. */
+export const MAX_PHOTOS = 40;
+
 export type MediaItem = { id: string; kind: 'photo' | 'video'; seed: number; caption?: string; uri?: string };
 
 export type Package = { name: string; price: number; details: string };
@@ -14,6 +19,11 @@ export type Review = {
   body: string;
   date: string; // ISO
   verifiedBooking: boolean;
+  /**
+   * Where the review came from. Only couples with a booking confirmed in the app can review;
+   * at launch a vendor may also import up to 5 checked reviews from past clients, shown as imported.
+   */
+  source: 'booking' | 'imported';
   vendorReply?: string;
   dispute?: 'none' | 'under_review' | 'kept' | 'removed';
   photos?: string[];
@@ -33,7 +43,18 @@ export type Vendor = {
   priceFrom: number;
   rating: number;
   ratingCount: number;
+  /** Women-run and women-operated: no men on the team. The vendor declares it and must be truthful. */
   womenOnlyStaff?: boolean;
+  /** One of the first hand-picked vendors in their city (up to 20 per city) at launch. */
+  founding?: boolean;
+  /** Trade licence or commercial registration, checked by an admin before the page goes live. */
+  licence: { kind: LicenceKind; verified: boolean };
+  /** Videos are linked from YouTube, Instagram, TikTok or Vimeo rather than uploaded. */
+  videoLinks: string[];
+  /** Shows "price on request" instead of a starting price. */
+  priceOnRequest?: boolean;
+  /** The vendor's own cancellation and refund policy, which the couple accepts when booking. */
+  policy: string;
   media: MediaItem[];
   packages: Package[];
   joined: string;
@@ -46,6 +67,13 @@ function gallery(id: string, n: number, videos = 1): MediaItem[] {
     seed: i + id.length,
   }));
 }
+
+/** The first hand-picked vendors in each city, shown with the Founding Vendor badge. */
+const FOUNDING = new Set([
+  'hall-1', 'photo-1', 'flor-1', 'henna-1', 'makeup-1', 'cake-1', 'zaffa-1', 'kosha-1', 'plan-1',
+  'hall-4', 'dj-3', 'flor-4', 'hall-5', 'hall-6', 'band-1', 'hall-7',
+  'kw-hall-1', 'kw-beauty-1', 'qa-hall-1', 'qa-decor-1', 'bh-hall-1', 'bh-photo-1', 'om-hall-1', 'om-photo-1', 'lb-hall-1', 'lb-zaffe-1',
+]);
 
 function v(
   id: string,
@@ -73,12 +101,17 @@ function v(
     priceFrom,
     rating,
     ratingCount,
-    media: gallery(id, 6, 2),
+    media: gallery(id, 8, 0),
     packages: extra.packages ?? [
       { name: 'الباقة الأساسية', price: priceFrom, details: 'الخدمة الأساسية لليلة واحدة' },
       { name: 'الباقة الذهبية', price: Math.round(priceFrom * 1.8), details: 'خدمة كاملة مع إضافات ومتابعة قبل الحفل' },
     ],
     joined: '2026-03-01',
+    licence: { kind: 'trade', verified: true },
+    videoLinks: [],
+    founding: FOUNDING.has(id),
+    policy:
+      'يُدفع عربون ٣٠٪ لتأكيد الحجز. الإلغاء قبل ٦٠ يومًا من الموعد يسترد العربون كاملًا، وبين ٦٠ و٣٠ يومًا يسترد نصفه، وبعد ذلك لا يُسترد. يمكن تغيير الموعد مرة واحدة دون رسوم حسب التوفر.',
     ...extra,
   };
 }
@@ -92,17 +125,17 @@ export const VENDORS: Vendor[] = [
   v('hall-5', 'halls', 'dubai', 'قاعة الواحة', 'قاعة عصرية في قلب دبي بخدمة ضيافة متكاملة', [0.03, 0.04], 70000, 4.5, 94),
   v('hall-6', 'halls', 'amman', 'قاعة الزيتونة', 'قاعة أفراح بإطلالة على عمّان وتتسع لـ٥٠٠ ضيف', [0.02, -0.02], 6000, 4.6, 140),
   v('hall-7', 'halls', 'baghdad', 'قاعة دجلة', 'قاعة أفراح على ضفاف دجلة مع قسم عائلي', [0.01, 0.02], 9000000, 4.4, 77),
-  v('hotel-1', 'halls', 'riyadh', 'قاعة النخبة بفندق الواحة', 'قاعة فندقية بخدمة خمس نجوم وجناح للعروس', [0.04, -0.03], 80000, 4.7, 120),
+  v('hotel-1', 'halls', 'riyadh', 'قاعة النخبة بفندق الواحة', 'قاعة فندقية بخدمة خمس نجوم وجناح للعروس', [0.04, -0.03], 80000, 4.7, 120, { priceOnRequest: true }),
   v('out-1', 'halls', 'riyadh', 'استراحة الغضا', 'استراحة واسعة بمسبح وجلسات خارجية للحفلات الصغيرة', [0.45, 0.35], 9000, 4.4, 65),
   // Transport
   v('car-1', 'transport', 'riyadh', 'ليموزين الفرح', 'سيارات فاخرة مع سائق وتزيين للزفة', [0.06, 0.06], 2500, 4.6, 98, { travelKm: 80 }),
   v('car-2', 'transport', 'riyadh', 'موكب العرسان', 'سيارات كلاسيكية وحديثة مع زينة الورد', [-0.2, -0.1], 1800, 4.4, 51, { travelKm: 40 }),
   v('bus-1', 'transport', 'riyadh', 'نقل الضيوف المميز', 'حافلات مكيفة لنقل الضيوف من الفنادق والمطار', [0.1, 0.0], 1200, 4.5, 37, { travelKm: 150 }),
   // Photo
-  v('photo-1', 'photographers', 'riyadh', 'عدسة لمى', 'مصورة أفراح نسائية، تصوير طبيعي بلمسة فنية', [0.02, 0.05], 6000, 4.9, 410, { travelKm: 100, womenOnlyStaff: true }),
+  v('photo-1', 'photographers', 'riyadh', 'عدسة لمى', 'مصورة أفراح نسائية، تصوير طبيعي بلمسة فنية', [0.02, 0.05], 6000, 4.9, 410, { travelKm: 100, womenOnlyStaff: true, videoLinks: ['https://www.youtube.com/', 'https://www.instagram.com/'] }),
   v('photo-2', 'photographers', 'riyadh', 'استوديو لحظة', 'فريق تصوير رجالي ونسائي مع ألبوم فاخر', [-0.05, 0.1], 8500, 4.7, 233, { travelKm: 60 }),
   v('photo-3', 'photographers', 'dammam', 'ضوء الشرقية', 'تصوير أفراح ومناسبات في المنطقة الشرقية', [0.03, 0.01], 5000, 4.5, 81, { travelKm: 120 }),
-  v('video-1', 'video', 'riyadh', 'فيلم ليلتنا', 'فيديو سينمائي للفرح مع تصوير بالدرون', [0.08, -0.04], 9000, 4.8, 129, { travelKm: 200 }),
+  v('video-1', 'video', 'riyadh', 'فيلم ليلتنا', 'فيديو سينمائي للفرح مع تصوير بالدرون', [0.08, -0.04], 9000, 4.8, 129, { travelKm: 200, videoLinks: ['https://vimeo.com/', 'https://www.youtube.com/'] }),
   // Music
   v('dj-1', 'dj', 'riyadh', 'دي جي نغم', 'دي جي للحفلات النسائية مع إضاءة وصوت احترافي', [0.03, -0.06], 4000, 4.7, 188, { travelKm: 120, womenOnlyStaff: true }),
   v('dj-2', 'dj', 'riyadh', 'دي جي الليوان', 'قوائم أغاني خليجية وعربية حسب ذوقكم', [-0.25, 0.2], 3200, 4.5, 96, { travelKm: 50 }),
@@ -142,6 +175,9 @@ export const VENDORS: Vendor[] = [
   v('booth-1', 'photobooth', 'riyadh', 'ركن لقطة', 'ركن تصوير فوري للضيوف مع طباعة وخلفيات مخصصة', [0.05, 0.05], 2000, 4.6, 39, { travelKm: 100 }),
   v('dance-1', 'dance', 'riyadh', 'استوديو خطوة', 'دروس رقصة العرسان الأولى بخصوصية تامة', [-0.02, -0.03], 1200, 4.8, 27),
   v('travel-1', 'travel', 'riyadh', 'رحلات العسل', 'باقات شهر عسل في المالديف وتركيا وأوروبا', [0.0, 0.0], 14000, 4.5, 42),
+  // Event insurance
+  v('ins-1', 'insurance', 'riyadh', 'أمان للحفلات', 'تأمين إلغاء الحفل وتأجيله وتلف المعدات والمسؤولية تجاه الضيوف', [0.0, 0.02], 900, 4.6, 52, { travelKm: 1000 }),
+  v('ins-2', 'insurance', 'dubai', 'درع المناسبات', 'وثائق تأمين للأفراح تغطي الإلغاء والحوادث داخل القاعة', [0.01, 0.0], 750, 4.5, 31, { travelKm: 500 }),
   // Kuwait (prices in KWD)
   v('kw-hall-1', 'halls', 'kuwaitcity', 'قاعة الشراع', 'قاعة أفراح على الخليج بقسمين منفصلين وتتسع لـ٦٠٠ ضيف', [0.02, 0.03], 3500, 4.7, 142),
   v('kw-photo-1', 'photographers', 'hawalli', 'عدسة دانة', 'مصورة أفراح نسائية في الكويت مع ألبوم فاخر', [0.01, -0.01], 450, 4.8, 96, { travelKm: 80, womenOnlyStaff: true }),
@@ -175,12 +211,12 @@ export const vendorById = (id: string) => VENDORS.find((x) => x.id === id);
 
 const AUTHORS = ['أم فيصل', 'نورة ع.', 'عبدالله', 'سارة م.', 'ريم', 'أبو خالد', 'هيا', 'لمى ع.'];
 const BODIES: [number, string][] = [
-  [5, 'تعامل راقٍ والتزام بالموعد، وكل شيء كان مثل ما اتفقنا. أنصح فيهم.'],
-  [5, 'من أجمل اختياراتنا للفرح، الضيوف كلهم سألوا عنهم.'],
-  [4, 'شغل ممتاز لكن التواصل كان بطيء شوي قبل الحفل.'],
+  [5, 'تعامل راقٍ والتزام بالموعد، وكان كل شيء كما اتفقنا. أنصح بهم.'],
+  [5, 'من أجمل اختياراتنا للفرح، وقد سأل عنهم كل الضيوف.'],
+  [4, 'عمل ممتاز، لكن التواصل كان بطيئًا قليلًا قبل الحفل.'],
   [5, 'دقة في التفاصيل وأسعار معقولة مقارنة بغيرهم.'],
-  [3, 'الخدمة جيدة لكن تأخروا نص ساعة عن الموعد.'],
-  [4, 'تجربة حلوة وتعاونوا معنا في التعديلات.'],
+  [3, 'الخدمة جيدة، لكنهم تأخروا نصف ساعة عن الموعد.'],
+  [4, 'تجربة جميلة، وتعاونوا معنا في التعديلات.'],
 ];
 
 export const SAMPLE_REVIEWS: Review[] = VENDORS.flatMap((vendor, vi) =>
@@ -194,6 +230,7 @@ export const SAMPLE_REVIEWS: Review[] = VENDORS.flatMap((vendor, vi) =>
       body,
       date: `2026-${String(((vi + k) % 9) + 1).padStart(2, '0')}-1${k}`,
       verifiedBooking: k !== 2,
+      source: k === 2 ? 'imported' : 'booking',
       vendorReply: k === 0 ? 'شكرًا لكم، سعدنا بخدمتكم ونتمنى لكم حياة سعيدة.' : undefined,
       dispute: 'none',
     } satisfies Review;

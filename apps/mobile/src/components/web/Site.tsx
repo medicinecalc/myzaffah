@@ -8,6 +8,8 @@ import { SITE_MAX } from '../../lib/layout';
 import { useStore } from '../../state/AppStore';
 import { colors, fonts } from '../../theme';
 import { PrefsBar } from '../PrefsBar';
+import { Logo } from '../Logo';
+import { ZelligeBand } from '../Pattern';
 import { T } from '../ui';
 
 /** Centres desktop content at the site's maximum width. */
@@ -15,12 +17,12 @@ export function Wrap({ children, style }: { children: ReactNode; style?: StylePr
   return <View style={[{ width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: 32 }, style]}>{children}</View>;
 }
 
-/** The 23 vendor categories grouped for the desktop menu. */
+/** The vendor categories grouped for the desktop menu. */
 export const MENU_GROUPS: { title: string; ids: string[] }[] = [
   { title: 'الحفل والمكان', ids: ['halls', 'planners', 'catering', 'cakes', 'parties', 'rentals'] },
   { title: 'التصوير والترفيه', ids: ['photographers', 'video', 'photobooth', 'dj', 'bands', 'singers', 'dance'] },
   { title: 'العروس والعريس', ids: ['dresses', 'beauty', 'jewelers', 'officiants'] },
-  { title: 'التفاصيل', ids: ['florists', 'decor', 'invitations', 'favors', 'transport', 'travel'] },
+  { title: 'التفاصيل', ids: ['florists', 'decor', 'invitations', 'favors', 'transport', 'travel', 'insurance'] },
 ];
 
 type NavItem = { label: string; href: Href; match: string };
@@ -67,6 +69,7 @@ export function SiteHeader() {
   const [menu, setMenu] = useState(false);
   const isCouple = session?.kind === 'couple';
   const isVendor = session?.kind === 'vendor';
+  const isAdmin = session?.kind === 'admin';
 
   const go = (href: Href) => {
     setMenu(false);
@@ -79,6 +82,7 @@ export function SiteHeader() {
     { label: t('التخطيط'), href: needLogin('/planning'), match: '/planning' },
     { label: t('الضيوف'), href: needLogin('/guests'), match: '/guests' },
     { label: t('الرسائل'), href: needLogin('/inbox'), match: '/inbox' },
+    { label: t('المقالات'), href: '/articles', match: '/articles' },
   ];
   const vendorNav: NavItem[] = [
     { label: t('لوحة التحكم'), href: '/dashboard', match: '/dashboard' },
@@ -86,7 +90,11 @@ export function SiteHeader() {
     { label: t('صفحتي'), href: '/storefront', match: '/storefront' },
     { label: t('التقييمات'), href: '/vendor-reviews', match: '/vendor-reviews' },
   ];
-  const nav = isVendor ? vendorNav : coupleNav;
+  const adminNav: NavItem[] = [
+    { label: t('لوحة الإدارة'), href: '/admin', match: '/admin' },
+    { label: t('المقالات'), href: '/articles', match: '/articles' },
+  ];
+  const nav = isAdmin ? adminNav : isVendor ? vendorNav : coupleNav;
   const initial = session?.kind === 'couple' ? session.name.trim().charAt(0) : t('م');
 
   return (
@@ -120,15 +128,12 @@ export function SiteHeader() {
       {/* Main menu */}
       <View style={styles.header}>
         <Wrap style={styles.headerRow}>
-          <Pressable onPress={() => go(isVendor ? '/dashboard' : isCouple ? '/home' : '/')} accessibilityRole="link" accessibilityLabel="myzaffah">
-            <T style={{ fontFamily: fonts.display, fontSize: 30, lineHeight: 38, writingDirection: 'ltr' }} color={colors.primary}>
-              myzaffah
-            </T>
-            <View style={{ width: 44, height: 2, backgroundColor: colors.gold }} />
+          <Pressable onPress={() => go(isAdmin ? '/admin' : isVendor ? '/dashboard' : isCouple ? '/home' : '/')} accessibilityRole="link" accessibilityLabel="myzaffah">
+            <Logo size={28} />
           </Pressable>
 
           <View style={styles.nav}>
-            {!isVendor ? (
+            {!isVendor && !isAdmin ? (
               <Pressable onPress={() => setMenu((m) => !m)} accessibilityRole="button" accessibilityState={{ expanded: menu }} style={styles.menuBtn}>
                 <T variant="label" weight="semibold" style={{ fontSize: 15 }} color={menu || pathname.startsWith('/category') || pathname === '/vendors' ? colors.goldText : colors.text}>
                   {t('الخدمات')}
@@ -144,7 +149,7 @@ export function SiteHeader() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             {session ? (
               <Pressable
-                onPress={() => go(isVendor ? '/vendor-account' : '/account')}
+                onPress={() => go(isAdmin ? '/admin' : isVendor ? '/vendor-account' : '/account')}
                 style={[styles.avatar, isVendor && { backgroundColor: colors.rose }]}
                 accessibilityRole="link"
                 accessibilityLabel={t('حسابي')}
@@ -171,6 +176,8 @@ export function SiteHeader() {
         </Wrap>
       </View>
 
+      <ZelligeBand id="site-zellige" height={10} />
+
       {/* Full vendor menu */}
       {menu ? (
         <View style={[styles.menuLayer, { height }]}>
@@ -184,7 +191,7 @@ export function SiteHeader() {
                 <MenuLink label={t('الرسائل')} onPress={() => go(needLogin('/inbox'))} />
                 <MenuLink label={t('تقييماتي')} onPress={() => go(needLogin('/my-reviews'))} />
                 <View style={{ height: 1, backgroundColor: colors.borderStrong, marginVertical: 10 }} />
-                <MenuLink label={t('كل الأقسام')} strong onPress={() => go(isCouple ? '/vendors' : '/')} />
+                <MenuLink label={t('كل الأقسام')} strong onPress={() => go(isCouple ? '/vendors' : '/browse')} />
               </View>
               {MENU_GROUPS.map((g) => (
                 <View key={g.title} style={{ flex: 1 }}>
@@ -225,29 +232,37 @@ export function SiteFooter() {
   );
   return (
     <View style={{ backgroundColor: colors.primary, marginTop: 88 }}>
+      <ZelligeBand id="footer-zellige" height={12} />
       <Wrap style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 48, paddingTop: 56, paddingBottom: 40 }}>
         <View style={{ flex: 2, minWidth: 260, gap: 10 }}>
-          <T style={{ fontFamily: fonts.display, fontSize: 30, lineHeight: 40, alignSelf: 'flex-start' }} color="#FAF6EE">
-            myzaffah
-          </T>
+          <View style={{ alignSelf: 'flex-start' }}>
+            <Logo size={28} dark />
+          </View>
           <T color={colors.onPrimaryMuted} style={{ maxWidth: 340, fontSize: 14.5, lineHeight: 27 }}>
             {t('منصة عربية لتخطيط الأفراح في الخليج والشام والعراق.')}
           </T>
         </View>
         {col(t('للعرسان'), [
-          [t('الخدمات'), couple ? '/vendors' : '/'],
+          [t('الخدمات'), couple ? '/vendors' : '/browse'],
           [t('التخطيط'), couple ? '/planning' : '/auth/couple-login'],
           [t('الضيوف'), couple ? '/guests' : '/auth/couple-login'],
         ])}
         {col(t('لمقدمي الخدمات'), [
           [t('انضم إلينا'), '/auth/vendor-apply'],
           [t('دخول مقدمي الخدمات'), '/auth/vendor-login'],
+          [t('اتفاقية مقدمي الخدمات'), '/legal/vendor-agreement'],
+        ])}
+        {col(t('myzaffah'), [
+          [t('المقالات'), '/articles'],
+          [t('شروط الاستخدام'), '/legal/terms'],
+          [t('سياسة الخصوصية'), '/legal/privacy'],
+          [t('دخول المشرفين'), '/admin'],
         ])}
       </Wrap>
       <Wrap>
         <View style={{ borderTopWidth: 1, borderTopColor: colors.primaryMid, paddingTop: 18, paddingBottom: 22 }}>
           <T variant="caption" color={colors.onPrimaryMuted} style={{ fontSize: 13 }}>
-            {t('© ٢٠٢٦ myzaffah. لا تُنشر صور الأشخاص دون موافقتهم.')}
+            {t('© ٢٠٢٦ myzaffah. مقدم الخدمة مسؤول عن موافقة من يظهر في الصور التي ينشرها.')}
           </T>
         </View>
       </Wrap>

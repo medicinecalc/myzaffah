@@ -27,7 +27,11 @@ export function ReviewItem({ review, footer }: { review: Review; footer?: ReactN
         <Stars value={review.rating} size={13} />
       </Row>
       <Row gap={6} style={{ flexWrap: 'wrap' }}>
-        {review.verifiedBooking ? <Tag label={t('حجز مؤكد')} icon="checkmark-circle" /> : null}
+        {review.source === 'imported' ? (
+          <Tag label={t('تقييم مستورد من عميل سابق')} icon="download-outline" tone="grey" />
+        ) : (
+          <Tag label={t('حجز مؤكد عبر التطبيق')} icon="checkmark-circle" />
+        )}
         {review.dispute === 'under_review' ? <Tag label={t('قيد المراجعة')} icon="time-outline" tone="gold" /> : null}
       </Row>
       <T color={colors.body} style={{ fontSize: 14.5, lineHeight: 24 }}>

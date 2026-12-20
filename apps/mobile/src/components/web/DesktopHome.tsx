@@ -21,7 +21,7 @@ const FEATURED = ['halls', 'photographers', 'florists', 'dresses', 'cakes', 'ban
 
 /** The desktop website's home page, for visitors and signed-in couples. */
 export function DesktopHome() {
-  const { session, wedding, region, ratingFor, checklistDone, budget, guests, city: home } = useStore();
+  const { session, wedding, region, ratingFor, checklistDone, guests, bookingList, city: home } = useStore();
   const reg = regionById(region);
   const cities = citiesIn(region);
   const [catId, setCatId] = useState('halls');
@@ -108,7 +108,7 @@ export function DesktopHome() {
           <View style={styles.glance}>
             <GlanceItem icon="calendar-outline" title={wedding?.date ? t('{0} يومًا', { 0: ar(daysUntil(new Date(wedding.date))) }) : t('حددوا التاريخ')} sub={wedding?.date ? `${formatGregorian(new Date(wedding.date))} · ${formatHijri(new Date(wedding.date))}` : t('من صفحة التخطيط')} href="/planning" />
             <GlanceItem icon="checkbox-outline" title={t('{0} من {1} مهمة', { 0: ar(checklistDone.length), 1: ar(CHECKLIST_TEMPLATE.length) })} sub={t('قائمة المهام')} href="/planning" progress={checklistDone.length / CHECKLIST_TEMPLATE.length} />
-            <GlanceItem icon="wallet-outline" title={formatPrice(budget.reduce((s, b) => s + b.estimated, 0), reg.currency)} sub={t('الميزانية المتوقعة')} href="/planning" />
+            <GlanceItem icon="calendar-number-outline" title={t('{0} حجوزات مؤكدة', { 0: ar(bookingList.filter((b) => b.status === 'confirmed').length) })} sub={t('حجوزاتي')} href="/bookings" />
             <GlanceItem icon="people-outline" title={t('{0} ضيفًا', { 0: ar(guests.reduce((s, g) => s + g.count, 0)) })} sub={t('{0} بيتًا أكدوا الحضور', { 0: ar(guests.filter((g) => g.rsvp === 'yes').length) })} href="/guests" />
           </View>
         </Wrap>
@@ -158,7 +158,7 @@ export function DesktopHome() {
               </T>
               <T style={{ fontFamily: fonts.display, fontSize: 34, lineHeight: 46 }}>{t('أدوات تخطيط تجمع العائلة')}</T>
               <T color={colors.body} style={{ fontSize: 16, lineHeight: 30 }}>
-                {t('قائمة مهام بالتواريخ الهجرية والميلادية، ميزانية بعملتكم، وقائمة ضيوف مع ردود الحضور، يشارككم فيها الأهل.')}
+                {t('قائمة مهام بالتواريخ الهجرية والميلادية، وجدول يوم الفرح، وتوزيع الطاولات، وبطاقة دعوة برابط للرد، يشارككم فيها الأهل.')}
               </T>
               <Pressable onPress={() => router.push('/auth/couple-login')} style={[styles.pillBtn, { alignSelf: 'flex-start', marginTop: 6 }]} accessibilityRole="link">
                 <T variant="label" weight="semibold" color="#FAF6EE" style={{ fontSize: 15 }}>
@@ -168,8 +168,8 @@ export function DesktopHome() {
             </View>
             <View style={{ flex: 2, minWidth: 520, flexDirection: 'row', gap: 16 }}>
               <ToolCard icon="checkbox-outline" title={t('قائمة المهام')} body={t('خطوات مرتبة حسب الأشهر المتبقية، للخطبة والملكة والحناء والزفة.')} />
-              <ToolCard icon="wallet-outline" title={t('الميزانية')} body={t('بنود القاعة والتصوير والمهر والشبكة، ببنود خاصة لا يراها إلا أنتم.')} />
-              <ToolCard icon="mail-open-outline" title={t('الضيوف والدعوات')} body={t('بيت بيت، مع أقسام الرجال والنساء ودعوات واتساب وبطاقات للتحميل.')} />
+              <ToolCard icon="grid-outline" title={t('توزيع الطاولات')} body={t('وزعوا البيوت على الطاولات، مع أقسام الرجال والنساء إن اخترتموها.')} />
+              <ToolCard icon="mail-open-outline" title={t('الضيوف والدعوات')} body={t('بطاقة بتصميمكم وصورتكم إن أحببتم، ترسل عبر واتساب مع رابط يرد منه الضيوف.')} />
             </View>
           </View>
         </Wrap>
@@ -177,9 +177,9 @@ export function DesktopHome() {
 
       {/* Trust */}
       <Wrap style={{ paddingTop: 80, flexDirection: 'row', gap: 28, flexWrap: 'wrap' }}>
-        <Trust icon="shield-checkmark-outline" title={t('خصوصيتكم أولًا')} body={t('لا تُنشر صور الأشخاص، خصوصًا النساء، دون موافقتهم. ويُحظر مقدم الخدمة المخالف.')} />
-        <Trust icon="star-outline" title={t('تقييمات حقيقية')} body={t('يقيّم العرسان بعد الحفل، ويحق لمقدم الخدمة الاعتراض على التقييم غير العادل.')} />
-        <Trust icon="chatbubbles-outline" title={t('تواصل داخل المنصة')} body={t('اطلبوا عروض الأسعار وأرسلوا صور الإلهام في المحادثة، وكل الحجوزات محفوظة لكم.')} />
+        <Trust icon="shield-checkmark-outline" title={t('مقدمو خدمات مرخّصون')} body={t('لا تُنشر صفحة إلا بعد أن يراجع فريقنا الرخصة التجارية وصور النشاط.')} />
+        <Trust icon="star-outline" title={t('تقييمات من حجوزات حقيقية')} body={t('لا يقيّم إلا من أكّد حجزه عبر التطبيق، ويحق لمقدم الخدمة الرد والاعتراض.')} />
+        <Trust icon="chatbubbles-outline" title={t('تواصل وحجز داخل المنصة')} body={t('اطلبوا العروض وأرسلوا الصور في المحادثة، وأكدوا الحجز بسياسة إلغاء واضحة.')} />
       </Wrap>
 
       {/* Vendors */}
@@ -189,7 +189,7 @@ export function DesktopHome() {
             <View style={{ flex: 1, minWidth: 320, gap: 6 }}>
               <T style={{ fontFamily: fonts.display, fontSize: 30, lineHeight: 42 }}>{t('هل أنت مقدم خدمة أفراح؟')}</T>
               <T color={colors.body} style={{ fontSize: 16, lineHeight: 30 }}>
-                {t('قدّم طلبك مع صور أعمالك. أول ٢٠ حجزًا مجانًا، ثم اشتراك شهري بسيط بلا عمولة على الحجوزات.')}
+                {t('قدّم طلبك مع رخصتك وصور نشاطك. التسجيل مجاني في فترة الإطلاق، وأول ٢٠ حجزًا مجانًا، ثم اشتراك شهري بسيط بلا عمولة.')}
               </T>
             </View>
             <Pressable onPress={() => router.push('/auth/vendor-apply')} style={[styles.pillBtn, { backgroundColor: colors.gold }]} accessibilityRole="link">

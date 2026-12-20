@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { AuthShell } from '../../components/AuthShell';
 import { Button, Card, Checkbox, Chip, Field, Row, T } from '../../components/ui';
-import { BUDGET_RANGES, EVENT_TYPES, type EventType } from '../../data/planning';
+import { EVENT_TYPES, type EventType } from '../../data/planning';
 import { REGIONS, citiesIn } from '../../data/regions';
 import { ar, formatGregorian, formatHijri, monthName } from '../../lib/format';
 import { useStore, type Wedding } from '../../state/AppStore';
@@ -18,7 +18,6 @@ export default function Onboarding() {
   const [date, setDate] = useState<string | null>(wedding?.date ?? null);
   const [events, setEvents] = useState<EventType[]>(wedding?.events ?? ['milka', 'zaffa']);
   const [halls, setHalls] = useState<Wedding['halls']>(wedding?.halls ?? 'together');
-  const [budgetRange, setBudget] = useState<string | null>(wedding?.budgetRange ?? null);
 
   const months = useMemo(() => {
     const now = new Date();
@@ -33,13 +32,13 @@ export default function Onboarding() {
   const toggleEvent = (e: EventType) => setEvents((xs) => (xs.includes(e) ? xs.filter((x) => x !== e) : [...xs, e]));
 
   const finish = () => {
-    if (session?.kind === 'couple') signInCouple(name.trim(), session.contact);
-    saveWedding({ cityId, date, events, halls, budgetRange });
+    if (session?.kind === 'couple') signInCouple(name.trim(), session.contact, { phone: session.phone, email: session.email });
+    saveWedding({ cityId, date, events, halls });
     router.replace('/home');
   };
 
   return (
-    <AuthShell eyebrow={t('ألف مبروك')} title={t('خلّونا نتعرف على فرحكم')} body={t('نقترح عليكم مقدمي خدمات قريبين وقائمة مهام تناسب مناسباتكم. يمكن تعديل كل شيء لاحقًا.')}>
+    <AuthShell eyebrow={t('ألف مبروك')} title={t('لنتعرّف على فرحكم')} body={t('نقترح عليكم مقدمي خدمات قريبين وقائمة مهام تناسب مناسباتكم. يمكن تعديل كل شيء لاحقًا.')}>
 
       <Field label={t('اسمكم')} value={name} onChangeText={setName} placeholder={t('مثال: نورة وفيصل')} />
 
@@ -107,15 +106,6 @@ export default function Onboarding() {
         <Row style={{ flexWrap: 'wrap' }}>
           <Chip label={t('معًا (غير منفصلة)')} selected={halls === 'together'} onPress={() => setHalls('together')} />
           <Chip label={t('منفصلة للرجال والنساء')} selected={halls === 'separate'} onPress={() => setHalls('separate')} />
-        </Row>
-      </Card>
-
-      <Card>
-        <T variant="heading">{t('الميزانية التقريبية')}</T>
-        <Row style={{ flexWrap: 'wrap' }}>
-          {BUDGET_RANGES.map((b) => (
-            <Chip key={b.id} label={t(b.label)} selected={budgetRange === b.id} onPress={() => setBudget(b.id)} />
-          ))}
         </Row>
       </Card>
 

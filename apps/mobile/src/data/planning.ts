@@ -10,7 +10,7 @@ export const EVENT_TYPES: { id: EventType; name: string; hint: string }[] = [
 export type ChecklistTemplate = { id: string; title: string; event?: EventType; monthsBefore: number };
 
 export const CHECKLIST_TEMPLATE: ChecklistTemplate[] = [
-  { id: 't1', title: 'تحديد ميزانية الفرح مع العائلتين', monthsBefore: 12 },
+  { id: 't1', title: 'تحديد المناسبات وعدد الضيوف التقريبي مع العائلتين', monthsBefore: 12 },
   { id: 't2', title: 'اختيار تاريخ الملكة والزفاف', monthsBefore: 12 },
   { id: 't3', title: 'حجز القاعة', event: 'zaffa', monthsBefore: 10 },
   { id: 't4', title: 'الاتفاق على المهر والشبكة', event: 'khutba', monthsBefore: 10 },
@@ -25,21 +25,45 @@ export const CHECKLIST_TEMPLATE: ChecklistTemplate[] = [
   { id: 't13', title: 'تأكيد أعداد الضيوف مع القاعة والضيافة', monthsBefore: 0.5 },
 ];
 
-export type BudgetLine = { id: string; title: string; estimated: number; actual: number; isPrivate?: boolean };
+/** The day-of schedule a couple starts from; every line can be edited or removed. */
+export type TimelineItem = { id: string; time: string; title: string; note?: string };
 
-export const BUDGET_TEMPLATE: BudgetLine[] = [
-  { id: 'b1', title: 'القاعة', estimated: 45000, actual: 0 },
-  { id: 'b2', title: 'التصوير', estimated: 8000, actual: 0 },
-  { id: 'b3', title: 'الكوشة والزهور', estimated: 15000, actual: 0 },
-  { id: 'b4', title: 'الفستان والتجميل', estimated: 12000, actual: 0 },
-  { id: 'b5', title: 'الضيافة', estimated: 30000, actual: 0 },
-  { id: 'b6', title: 'المهر', estimated: 50000, actual: 0, isPrivate: true },
-  { id: 'b7', title: 'الشبكة', estimated: 20000, actual: 0, isPrivate: true },
+export const TIMELINE_TEMPLATE: TimelineItem[] = [
+  { id: 'tl1', time: '14:00', title: 'تجهيز العروس: المكياج والتسريحة' },
+  { id: 'tl2', time: '17:00', title: 'جلسة تصوير العروسين والعائلة' },
+  { id: 'tl3', time: '19:30', title: 'استقبال الضيوف والقهوة العربية' },
+  { id: 'tl4', time: '21:00', title: 'دخول العروس مع الزفة' },
+  { id: 'tl5', time: '22:00', title: 'العشاء' },
+  { id: 'tl6', time: '23:00', title: 'قطع الكيك' },
+  { id: 'tl7', time: '00:30', title: 'نهاية الحفل وتوديع الضيوف' },
 ];
 
-export const BUDGET_RANGES = [
-  { id: 'b-low', label: 'أقل من ٥٠ ألف' },
-  { id: 'b-mid', label: '٥٠ – ١٥٠ ألف' },
-  { id: 'b-high', label: '١٥٠ – ٣٠٠ ألف' },
-  { id: 'b-top', label: 'أكثر من ٣٠٠ ألف' },
+/** A table in the hall; seats are filled by households from the guest list. */
+export type SeatTable = { id: string; name: string; seats: number; section: 'men' | 'women' | 'all'; guestIds: string[] };
+
+export const SAMPLE_TABLES: SeatTable[] = [
+  { id: 'tb1', name: 'طاولة العائلة', seats: 12, section: 'all', guestIds: ['g1'] },
+  { id: 'tb2', name: 'طاولة ١', seats: 10, section: 'all', guestIds: ['g3'] },
+  { id: 'tb3', name: 'طاولة ٢', seats: 10, section: 'all', guestIds: [] },
 ];
+
+export type InviteStyleId = 'royal' | 'emerald' | 'crimson' | 'ivory';
+
+/** Invitation card styles the couple chooses from. */
+export const INVITE_STYLES: { id: InviteStyleId; name: string; bg: string; card: string; ink: string; accent: string; frame: string }[] = [
+  { id: 'royal', name: 'ملكي أزرق', bg: '#132B61', card: '#FAF6EE', ink: '#132B61', accent: '#B4873A', frame: '#B4873A' },
+  { id: 'emerald', name: 'زمردي', bg: '#0F3B30', card: '#FAF6EE', ink: '#0F3B30', accent: '#8A6527', frame: '#B4873A' },
+  { id: 'crimson', name: 'أحمر وذهبي', bg: '#7E1C24', card: '#FFF8EE', ink: '#7E1C24', accent: '#B4873A', frame: '#D9B26A' },
+  { id: 'ivory', name: 'عاجي بسيط', bg: '#EFE6D6', card: '#FFFFFF', ink: '#231F1C', accent: '#8A6527', frame: '#CDB98F' },
+];
+
+export type Invitation = {
+  style: InviteStyleId;
+  names: string;
+  /** Free text line under the names, e.g. the families' names. */
+  hosts: string;
+  venue: string;
+  message: string;
+  /** A photo of the couple shown on the card and in the WhatsApp link preview. */
+  photoUri: string | null;
+};

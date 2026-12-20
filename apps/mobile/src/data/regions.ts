@@ -10,21 +10,21 @@ export type Region = {
   name: string;
   /** The country's own currency: prices are stored in it and it is the default choice. */
   currency: CurrencyCode;
-  /** Greeting in the local dialect. MSA is used everywhere else for now. */
+  /** Greeting on the home page. sam chose formal Arabic (فصحى) for every country. */
   greeting: string;
 };
 
 export const REGIONS: Region[] = [
-  { id: 'SA', name: 'السعودية', currency: 'SAR', greeting: 'حيّاكم الله' },
-  { id: 'AE', name: 'الإمارات', currency: 'AED', greeting: 'مرحبا بكم' },
-  { id: 'JO', name: 'الأردن', currency: 'JOD', greeting: 'أهلين فيكم' },
-  { id: 'IQ', name: 'العراق', currency: 'IQD', greeting: 'هلا بيكم' },
-  { id: 'KW', name: 'الكويت', currency: 'KWD', greeting: 'هلا والله' },
-  { id: 'QA', name: 'قطر', currency: 'QAR', greeting: 'يا هلا ومرحبا' },
-  { id: 'BH', name: 'البحرين', currency: 'BHD', greeting: 'هلا وغلا' },
-  { id: 'OM', name: 'عُمان', currency: 'OMR', greeting: 'مرحبا الساع' },
+  { id: 'SA', name: 'السعودية', currency: 'SAR', greeting: 'أهلًا وسهلًا بكم' },
+  { id: 'AE', name: 'الإمارات', currency: 'AED', greeting: 'أهلًا وسهلًا بكم' },
+  { id: 'JO', name: 'الأردن', currency: 'JOD', greeting: 'أهلًا وسهلًا بكم' },
+  { id: 'IQ', name: 'العراق', currency: 'IQD', greeting: 'أهلًا وسهلًا بكم' },
+  { id: 'KW', name: 'الكويت', currency: 'KWD', greeting: 'أهلًا وسهلًا بكم' },
+  { id: 'QA', name: 'قطر', currency: 'QAR', greeting: 'أهلًا وسهلًا بكم' },
+  { id: 'BH', name: 'البحرين', currency: 'BHD', greeting: 'أهلًا وسهلًا بكم' },
+  { id: 'OM', name: 'عُمان', currency: 'OMR', greeting: 'أهلًا وسهلًا بكم' },
   // Weddings in Lebanon are priced in US dollars, so prices are stored and shown in USD by default; LBP stays selectable.
-  { id: 'LB', name: 'لبنان', currency: 'USD', greeting: 'أهلا وسهلا فيكن' },
+  { id: 'LB', name: 'لبنان', currency: 'USD', greeting: 'أهلًا وسهلًا بكم' },
 ];
 
 export const CITIES: City[] = [
