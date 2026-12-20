@@ -30,7 +30,7 @@ export default function ArticlePage() {
       {a.kind === 'dana' ? <Pearl size={48} /> : null}
       <T style={{ fontFamily: fonts.display, fontSize: wide ? 40 : 28, lineHeight: wide ? 58 : 42 }}>{a.title[lang]}</T>
       <T variant="caption" color={colors.textMuted} style={{ fontSize: 13.5 }}>
-        {a.author} · {a.authorRole === 'journalist' ? t('صحفي ضيف') : t('فريق myzaffah')} · {bookingDate(a.date)}
+        {a.authorRole === 'journalist' ? `${a.author} · ${t('صحفي ضيف')}` : t('فريق myzaffah')} · {bookingDate(a.date)}
       </T>
       <T color={colors.body} style={{ fontSize: 18, lineHeight: 32, fontFamily: fonts.medium }}>
         {a.summary[lang]}

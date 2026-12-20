@@ -25,7 +25,8 @@ export function danaArticles(announced: number[], honorsFor: (vendorId: string) 
     for (const region of REGIONS) {
       const winners = VENDORS.filter((v) => cityById(v.cityId)?.region === region.id && honorsFor(v.id).includes(year));
       if (!winners.length) continue;
-      const y = String(year);
+      // Arabic text uses Arabic-Indic digits, like the rest of the app.
+      const num = (l: Lang, n: number) => (l === 'ar' ? String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]) : String(n));
       out.push({
         id: `dana-${year}-${region.id}`,
         kind: 'dana',
@@ -33,8 +34,8 @@ export function danaArticles(announced: number[], honorsFor: (vendorId: string) 
         authorRole: 'team',
         date: `${year + 1}-01-05`,
         region: region.id,
-        title: each((l) => tr(l, 'الحاصلون على الدانة {0} في {1}', { 0: y, 1: tr(l, region.name) })),
-        summary: each((l) => tr(l, '{0} من مقدمي الخدمات نالوا تكريم الدانة لهذا العام بعد مراجعة تقييماتهم وتعاملهم مع العرسان.', { 0: String(winners.length) })),
+        title: each((l) => tr(l, 'الحاصلون على الدانة {0} في {1}', { 0: num(l, year), 1: tr(l, region.name) })),
+        summary: each((l) => tr(l, '{0} من مقدمي الخدمات نالوا تكريم الدانة لهذا العام بعد مراجعة تقييماتهم وتعاملهم مع العرسان.', { 0: num(l, winners.length) })),
         body: [
           each((l) => tr(l, 'الدانة تكريم سنوي يمنحه فريق myzaffah بنفسه، بعد مراجعة التقييمات الصادقة من حجوزات حقيقية، والالتزام بالمواعيد وسياسات الإلغاء، وحسن التعامل.')),
           ...winners.map((v) =>

@@ -48,7 +48,7 @@ export default function Articles() {
           {a.summary[lang]}
         </T>
         <T variant="caption" color={colors.textMuted}>
-          {a.author} · {a.authorRole === 'journalist' ? t('صحفي ضيف') : t('فريق myzaffah')}
+          {a.authorRole === 'journalist' ? `${a.author} · ${t('صحفي ضيف')}` : t('فريق myzaffah')}
         </T>
       </View>
     </Pressable>

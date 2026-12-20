@@ -20,12 +20,12 @@ import { colors, fonts, radius } from '../../theme';
 
 type Tab = 'work' | 'couples' | 'reviews' | 'packages' | 'policy';
 
-const TABS: { id: Tab; label: string }[] = [
+const TABS: { id: Tab; label: string; short?: string }[] = [
   { id: 'work', label: 'الأعمال' },
-  { id: 'couples', label: 'صور العرسان' },
+  { id: 'couples', label: 'صور العرسان', short: 'من العرسان' },
   { id: 'reviews', label: 'التقييمات' },
   { id: 'packages', label: 'الباقات' },
-  { id: 'policy', label: 'سياسة الإلغاء' },
+  { id: 'policy', label: 'سياسة الإلغاء', short: 'الإلغاء' },
 ];
 
 /** Share of 5, 4, 3, 2 and 1 star reviews, estimated from the average until the API sends real counts. */
@@ -253,8 +253,8 @@ export default function VendorPage() {
         const on = tab === tb.id;
         return (
           <Pressable key={tb.id} onPress={() => setTab(tb.id)} style={[styles.tab, on && styles.tabActive]} accessibilityRole="tab" accessibilityState={{ selected: on }}>
-            <T variant="label" color={on ? colors.primary : colors.textMuted} style={{ fontSize: 14, fontFamily: on ? fonts.semibold : fonts.medium }}>
-              {t(tb.label)}
+            <T variant="label" color={on ? colors.primary : colors.textMuted} numberOfLines={1} style={{ fontSize: wide ? 14 : 13, fontFamily: on ? fonts.semibold : fonts.medium }}>
+              {t(wide ? tb.label : (tb.short ?? tb.label))}
             </T>
           </Pressable>
         );

@@ -1,6 +1,6 @@
 # myzaffah
 
-An Arabic-only, right-to-left wedding planning app for couples and families in the Arab world, with a vendor marketplace and a separate vendor login.
+An Arabic-first, right-to-left wedding planning app for couples and families in the Arab world, with a vendor marketplace and a separate vendor login.
 
 Try it in a browser: https://medicinecalc.github.io/myzaffah/ (built from the `gh-pages` branch).
 
@@ -17,13 +17,21 @@ The back end is not built yet. The app runs on sample data in `apps/mobile/src/d
 
 ## Design
 
-The look follows the approved [design mockups](https://claude.ai/artifact/K7EJcoG9zSFKKWieTqxDcW): deep green and gold, a gold 8-point star pattern over green areas, arch-shaped photo frames taken from Arabic doorways, Amiri for headings, Aref Ruqaa calligraphy for the tagline, and IBM Plex Sans Arabic for body text. Colours and fonts live in `apps/mobile/src/theme.ts`; shared pieces live in `apps/mobile/src/components`.
+The look follows the approved [design mockups](https://claude.ai/artifact/K7EJcoG9zSFKKWieTqxDcW): deep green and gold, with royal blue and crimson added for a Moroccan, royal feel (zellige star bands, the arch-and-star logo in `src/components/Logo.tsx`), a gold 8-point star pattern over green areas, arch-shaped photo frames taken from Arabic doorways, Amiri for headings, Aref Ruqaa calligraphy for the tagline, and IBM Plex Sans Arabic for body text. Colours and fonts live in `apps/mobile/src/theme.ts`; shared pieces live in `apps/mobile/src/components`.
 
 ## Screens
 
-**Couples:** welcome, sign-in by phone or email code, onboarding (country, city, date with Hijri, events, men's and women's sections or together, budget), home (countdown with Hijri date, category circles, top rated in your city, category tiles), category listing (city, distance in km, sort, women-only staff filter), vendor page (swipeable gallery, facts, work, couples' photos, rating summary, packages, quote request), in-app chat with vendors (phone numbers, emails and social handles are masked before a booking), guest list by household with WhatsApp invitations as a paid add-on, RSVP tracking and a downloadable invitation card, writing a rating, favourites, checklist, budget with private mahr and shabka lines, account and country switch.
+Anyone can browse without an account (`/browse`): every category, vendor, price and article. An account is needed only to chat, save, plan or book. All Arabic text is formal Arabic (فصحى).
 
-**Vendors (separate login):** sign-in, application form with previous-work photos and the vendor agreement, dashboard with free bookings left (20 free), leads with quote and chat, storefront (short description, photo and video upload with the consent rule), ratings with public replies and disputes, account with service area in km and subscription status.
+**Couples:** welcome, sign-in by phone or email code (new accounts add the other one too), onboarding (country, city, date with Hijri, events, men's and women's sections or together), home, category listing (city, distance in km, women-run filter, al-Dana filter), vendor page (gallery, video links, packages or "price on request", cancellation policy, couples' photos, reviews), chat with vendors (photos; phone numbers, emails and links stay hidden until a booking is confirmed in the app), booking offers accepted in the chat with the vendor's own cancellation policy, my bookings with "report a problem" (to the vendor first, then to the admins), reviews only after a booking, planning tools (checklist, wedding-day schedule, seating chart with men's and women's tables, invitation card in four styles with an optional couple photo, guest page and RSVP link, shared planning team with edit or view-only access), guest list by household with free WhatsApp sending and a personal RSVP link for each household, articles, account with premium extras (printed cards, live streaming) and account deletion. The budget was removed at sam's request.
+
+**Vendors (separate login):** application with licence (trade licence, commercial registration, municipal permit or freelance licence), licence number, expiry and photo, premises and work photos, women-run declaration and the myzaffah guidelines; dashboard; leads; booking offers from the chat; bookings and reports; storefront (up to 40 photos, video links, cancellation policy, price on request, up to 5 imported past-client reviews that admins check); reviews with replies and reports.
+
+**Admins (`/admin`):** sign in with a code to a contact on the admin list (demo: owner@myzaffah.com). Vendor applications (approve, ask for more, reject), booking problems that vendors did not resolve and reported reviews, imported reviews, al-Dana (grant at `/admin/honors`, then announce: one article per country and an email to each honoree), Founding Vendor badges (up to 20 hand-picked vendors per city), articles, and admins (only the owner adds or removes them).
+
+**Public pages:** `/rsvp/<code>` wedding page where a guest replies, `/articles`, `/legal/terms`, `/legal/privacy`, `/legal/vendor-agreement` (first drafts, to be reviewed by a lawyer in each country).
+
+Until the back end exists, everything is stored on the device, so an RSVP made on a guest's phone does not reach the couple's phone yet.
 
 ## Run it
 
@@ -69,4 +77,4 @@ Countries: Saudi Arabia, the UAE, Jordan, Iraq, Kuwait, Qatar, Bahrain, Oman and
 
 ## Al-Dana, the yearly vendor honor
 
-Al-Dana ("the pearl", الدانة) is myzaffah's yearly honor for vendors, in the spirit of a Michelin star but drawn as a pearl (`src/lib/honors.ts`, `src/components/Pearl.tsx`). Strong reviews only make a vendor eligible (rated 4.7 or higher from at least 50 reviews); an admin grants it by hand for that year at `/admin/honors`, and nothing is given automatically. Honored vendors show a pearl badge on their cards and a banner on their page, couples can filter search results to honorees, and vendors see their status on their dashboard. The admin page has no sign-in yet; the back end will put it behind an admin login.
+Al-Dana ("the pearl", الدانة) is myzaffah's yearly honor for vendors, in the spirit of a Michelin star but drawn as a pearl (`src/lib/honors.ts`, `src/components/Pearl.tsx`). Strong reviews only make a vendor eligible (rated 4.7 or higher from at least 50 reviews); an admin grants it by hand for that year at `/admin/honors`, and nothing is given automatically. Honored vendors show a pearl badge on their cards and a banner on their page, couples can filter search results to honorees, and vendors see their status on their dashboard. It sits behind the admin sign-in; the yearly announcement is made from the admin dashboard.
