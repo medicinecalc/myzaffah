@@ -102,6 +102,7 @@ export default function VendorDashboard() {
           </T>
         </View>
 
+        <Button title={t('الحجوزات والبلاغات')} kind="outline" icon="calendar-outline" onPress={() => router.push('/bookings')} />
         <Button title={t('عرض صفحتي كما يراها العرسان')} kind="outline" icon="eye-outline" onPress={() => router.push(`/vendor/${vendor.id}`)} />
         <View style={{ height: 8 }} />
       </View>

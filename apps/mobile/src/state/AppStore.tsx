@@ -6,7 +6,7 @@ import { setLang, type Lang } from '../lib/i18n';
 import { SAMPLE_HONORS } from '../lib/honors';
 import { SAMPLE_TABLES, TIMELINE_TEMPLATE, type EventType, type Invitation, type SeatTable, type TimelineItem } from '../data/planning';
 import { SAMPLE_BOOKINGS, type Booking, type ProblemReason } from '../data/bookings';
-import { MAX_IMPORTED_REVIEWS, SAMPLE_ADMINS, SAMPLE_APPLICATIONS, type Admin, type ImportedReview, type VendorApplication } from '../data/admin';
+import { MAX_IMPORTED_REVIEWS, SAMPLE_ADMINS, SAMPLE_APPLICATIONS, SAMPLE_IMPORTS, type Admin, type ImportedReview, type VendorApplication } from '../data/admin';
 import type { Article } from '../data/articles';
 import { SAMPLE_GUESTS, type Household } from '../data/guests';
 import { SAMPLE_REVIEWS, VENDORS, type MediaItem, type Review, type Vendor } from '../data/vendors';
@@ -33,6 +33,9 @@ export type CouplePhoto = { id: string; vendorId: string; uri: string; author: s
 export type VendorEdits = {
   short?: string;
   travelKm?: number;
+  videoLinks?: string[];
+  policy?: string;
+  priceOnRequest?: boolean;
   uploads?: (MediaItem & { showsPeople: boolean; consent: boolean; status: 'pending' | 'approved' })[];
 };
 
@@ -109,7 +112,7 @@ const INITIAL: State = {
   bookingList: SAMPLE_BOOKINGS,
   admins: SAMPLE_ADMINS,
   applications: SAMPLE_APPLICATIONS,
-  importedReviews: [],
+  importedReviews: SAMPLE_IMPORTS,
   founding: {},
   announced: [],
   customArticles: [],
@@ -157,6 +160,8 @@ type Store = State & {
   signInCouple: (name: string, contact: string, extra?: { phone?: string; email?: string }) => void;
   signInVendor: (vendorId: string, contact: string) => void;
   signOut: () => void;
+  /** Removes the couple's wedding, guests, chats and plans from this device and signs out. */
+  deleteAccount: () => void;
   setRegion: (r: RegionId) => void;
   /** Picks a city, switching to its country (and that country's currency) when needed. */
   setCity: (cityId: string) => void;
@@ -197,9 +202,11 @@ type Store = State & {
   myReviewFor: (vendorId: string) => Review | undefined;
   addCouplePhoto: (vendorId: string, uri: string) => void;
   disputeReview: (reviewId: string, reason: DisputeReason, note: string) => void;
+  settleDispute: (reviewId: string, remove: boolean) => void;
   replyToReview: (reviewId: string, reply: string) => void;
   updateVendorShort: (vendorId: string, short: string) => void;
   updateVendorTravel: (vendorId: string, km: number) => void;
+  updateVendorDetails: (vendorId: string, d: Pick<VendorEdits, 'videoLinks' | 'policy' | 'priceOnRequest'>) => void;
   addVendorUpload: (vendorId: string, item: { uri: string; kind: 'photo' | 'video'; showsPeople: boolean; consent: boolean }) => void;
   submitApplication: () => void;
   addGuest: (h: Omit<Household, 'id' | 'sent' | 'rsvp'>) => void;
@@ -249,7 +256,15 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       const edits = state.vendorEdits[id];
       if (!edits) return base;
       const approvedUploads = (edits.uploads ?? []).filter((u) => u.status === 'approved');
-      return { ...base, short: edits.short ?? base.short, travelKm: edits.travelKm ?? base.travelKm, media: [...approvedUploads, ...base.media] };
+      return {
+        ...base,
+        short: edits.short ?? base.short,
+        travelKm: edits.travelKm ?? base.travelKm,
+        videoLinks: edits.videoLinks ?? base.videoLinks,
+        policy: edits.policy ?? base.policy,
+        priceOnRequest: edits.priceOnRequest ?? base.priceOnRequest,
+        media: [...approvedUploads, ...base.media],
+      };
     },
     [state.vendorEdits],
   );
@@ -271,7 +286,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     (vendorId: string) => {
       const base = VENDORS.find((x) => x.id === vendorId);
       if (!base) return { rating: 0, count: 0 };
-      const mine = state.reviews.filter((r) => r.vendorId === vendorId && r.id.startsWith('u-') && r.dispute !== 'removed');
+      const mine = state.reviews.filter((r) => r.vendorId === vendorId && (r.id.startsWith('u-') || r.id.startsWith('imp-')) && r.dispute !== 'removed');
       const total = base.rating * base.ratingCount + mine.reduce((s, r) => s + r.rating, 0);
       const count = base.ratingCount + mine.length;
       return { rating: total / count, count };
@@ -396,6 +411,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       toggleExtra: (id) => patch((s) => ({ extras: s.extras.includes(id) ? s.extras.filter((x) => x !== id) : [...s.extras, id] })),
       signInVendor: (vendorId, contact) => patch(() => ({ session: { kind: 'vendor', vendorId, contact } })),
       signOut: () => patch(() => ({ session: null })),
+      deleteAccount: () => patch((s) => ({ ...INITIAL, language: s.language, region: s.region, currency: s.currency, session: null })),
       // Picking a country also switches to that country's currency; the person can change it after.
       setRegion: (region) => patch(() => ({ region, cityId: null, currency: regionById(region).currency })),
       setCity: (id) =>
@@ -428,12 +444,15 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
             ...s.couplePhotos,
           ],
         })),
+      settleDispute: (reviewId, remove) =>
+        patch((s) => ({ reviews: s.reviews.map((r) => (r.id === reviewId ? { ...r, dispute: remove ? 'removed' : 'kept' } : r)) })),
       disputeReview: (reviewId) =>
         patch((s) => ({ reviews: s.reviews.map((r) => (r.id === reviewId ? { ...r, dispute: 'under_review' } : r)) })),
       replyToReview: (reviewId, reply) =>
         patch((s) => ({ reviews: s.reviews.map((r) => (r.id === reviewId ? { ...r, vendorReply: reply } : r)) })),
       updateVendorShort: (vendorId, short) =>
         patch((s) => ({ vendorEdits: { ...s.vendorEdits, [vendorId]: { ...s.vendorEdits[vendorId], short } } })),
+      updateVendorDetails: (vendorId, d) => patch((s) => ({ vendorEdits: { ...s.vendorEdits, [vendorId]: { ...s.vendorEdits[vendorId], ...d } } })),
       updateVendorTravel: (vendorId, travelKm) =>
         patch((s) => ({ vendorEdits: { ...s.vendorEdits, [vendorId]: { ...s.vendorEdits[vendorId], travelKm } } })),
       addVendorUpload: (vendorId, item) =>

@@ -87,6 +87,7 @@ export function SiteHeader() {
   const vendorNav: NavItem[] = [
     { label: t('لوحة التحكم'), href: '/dashboard', match: '/dashboard' },
     { label: t('الطلبات'), href: '/leads', match: '/leads' },
+    { label: t('الحجوزات'), href: '/bookings', match: '/bookings' },
     { label: t('صفحتي'), href: '/storefront', match: '/storefront' },
     { label: t('التقييمات'), href: '/vendor-reviews', match: '/vendor-reviews' },
   ];

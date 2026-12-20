@@ -112,3 +112,16 @@ export type ImportedReview = {
 };
 
 export const MAX_IMPORTED_REVIEWS = 5;
+
+export const SAMPLE_IMPORTS: ImportedReview[] = [
+  {
+    id: 'ir-1',
+    vendorId: 'hall-1',
+    clientName: 'أم سلطان',
+    clientPhone: '0559876543',
+    eventDate: '2026-04-18',
+    rating: 5,
+    body: 'أقمنا حفل ابنتي في القاعة قبل انضمامهم إلى التطبيق، وكانت الخدمة ممتازة والقسم النسائي منفصلًا تمامًا.',
+    status: 'pending',
+  },
+];

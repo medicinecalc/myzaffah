@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AdminGate } from '../../components/AdminGate';
 import { Pearl } from '../../components/Pearl';
 import { Button, Card, Header, Row, T } from '../../components/ui';
 import { categoryById } from '../../data/categories';
@@ -18,7 +19,15 @@ import { colors } from '../../theme';
  * Vendors with strong reviews are listed as nominees; nothing is granted automatically.
  * The real version sits behind an admin sign-in on the back end.
  */
-export default function HonorsAdmin() {
+export default function HonorsAdminPage() {
+  return (
+    <AdminGate>
+      <HonorsAdmin />
+    </AdminGate>
+  );
+}
+
+function HonorsAdmin() {
   const wide = useWide();
   const { ratingFor, honorsFor, grantHonor, revokeHonor } = useStore();
   const year = honorYear();
@@ -53,7 +62,7 @@ export default function HonorsAdmin() {
 
   return (
     <SafeAreaView style={[{ flex: 1, backgroundColor: colors.bg }, wide && column]} edges={['top']}>
-      <Header title={t('إدارة الدانة')} subtitle={t('للمشرفين فقط')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+      <Header title={t('إدارة الدانة')} subtitle={t('للمشرفين فقط')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/admin'))} />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 40 }}>
         <Card style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
           <Pearl size={44} />

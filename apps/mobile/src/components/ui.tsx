@@ -400,13 +400,15 @@ export function Stars({ value, size = 14, onChange }: { value: number; size?: nu
   );
 }
 
-export function Tag({ label, tone = 'green', icon }: { label: string; tone?: 'green' | 'gold' | 'rose' | 'grey' | 'pink'; icon?: IconName }) {
+export function Tag({ label, tone = 'green', icon }: { label: string; tone?: 'green' | 'gold' | 'rose' | 'grey' | 'pink' | 'royal' | 'crimson'; icon?: IconName }) {
   const p = {
     green: [colors.primarySoft, colors.primary],
     gold: [colors.goldSoft, '#7A5A22'],
     rose: [colors.roseSoft, colors.rose],
     pink: ['#F0DCE0', '#7A3A47'],
     grey: [colors.surfaceAlt, colors.textMuted],
+    royal: [colors.royalSoft, colors.royal],
+    crimson: [colors.crimsonSoft, colors.crimson],
   }[tone];
   return (
     <Row gap={4} style={{ backgroundColor: p[0], paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12, alignSelf: 'flex-start' }}>

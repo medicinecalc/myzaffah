@@ -3,13 +3,14 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Image, Pressable, ScrollView, Share, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { FlatList, Image, Linking, Pressable, ScrollView, Share, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SiteFooter, Wrap } from '../../components/web/Site';
 import { useWide } from '../../lib/layout';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ReviewItem } from '../../components/ReviewItem';
 import { Button, Card, Checkbox, Empty, Photo, Progress, Row, Stars, T, Tag } from '../../components/ui';
 import { HonorBanner } from '../../components/Pearl';
+import { VendorBadges } from '../../components/VendorBadges';
 import type { MediaItem } from '../../data/vendors';
 import { categoryById } from '../../data/categories';
 import { cityById, regionById } from '../../data/regions';
@@ -17,13 +18,14 @@ import { ar, formatPrice, formatRating } from '../../lib/format';
 import { useStore } from '../../state/AppStore';
 import { colors, fonts, radius } from '../../theme';
 
-type Tab = 'work' | 'couples' | 'reviews' | 'packages';
+type Tab = 'work' | 'couples' | 'reviews' | 'packages' | 'policy';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'work', label: 'الأعمال' },
   { id: 'couples', label: 'صور العرسان' },
   { id: 'reviews', label: 'التقييمات' },
   { id: 'packages', label: 'الباقات' },
+  { id: 'policy', label: 'سياسة الإلغاء' },
 ];
 
 /** Share of 5, 4, 3, 2 and 1 star reviews, estimated from the average until the API sends real counts. */
@@ -33,6 +35,22 @@ function distribution(r: number): number[] {
   const three = (1 - five - four) * 0.6;
   const two = (1 - five - four - three) * 0.6;
   return [five, four, three, two, 1 - five - four - three - two];
+}
+
+function siteName(url: string): string {
+  if (/youtu/.test(url)) return 'YouTube';
+  if (/instagram/.test(url)) return 'Instagram';
+  if (/vimeo/.test(url)) return 'Vimeo';
+  if (/tiktok/.test(url)) return 'TikTok';
+  return url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0];
+}
+
+function videoIcon(url: string): 'logo-youtube' | 'logo-instagram' | 'logo-vimeo' | 'logo-tiktok' | 'play-circle-outline' {
+  if (/youtu/.test(url)) return 'logo-youtube';
+  if (/instagram/.test(url)) return 'logo-instagram';
+  if (/vimeo/.test(url)) return 'logo-vimeo';
+  if (/tiktok/.test(url)) return 'logo-tiktok';
+  return 'play-circle-outline';
 }
 
 export default function VendorPage() {
@@ -60,6 +78,8 @@ export default function VendorPage() {
   const myReview = store.myReviewFor(vendor.id);
   // Pending photos are only visible to the couple who uploaded them (on this device).
   const couplePhotos = store.couplePhotos.filter((p) => p.vendorId === vendor.id && (p.status === 'approved' || isCouple));
+  const fromPrice = vendor.priceOnRequest ? t('السعر عند الطلب') : formatPrice(vendor.priceFrom, currency);
+  const booked = store.hasBooking(vendor.id);
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/home'));
 
   const uploadCouplePhoto = async () => {
@@ -88,6 +108,41 @@ export default function VendorPage() {
         <Row gap={gap} style={{ flexWrap: 'wrap' }}>
           {vendor.media.slice(3).map((m) => thumb(m, cell))}
         </Row>
+        {vendor.videoLinks.length ? (
+          <View style={{ gap: 8, marginTop: 10 }}>
+            <T variant="heading" style={{ fontSize: 17 }}>
+              {t('مقاطع الفيديو')}
+            </T>
+            {vendor.videoLinks.map((url) => (
+              <Pressable key={url} onPress={() => Linking.openURL(url).catch(() => {})} style={styles.videoLink} accessibilityRole="link">
+                <Ionicons name={videoIcon(url)} size={22} color={colors.crimson} />
+                <T variant="label" weight="semibold" style={{ flex: 1 }} numberOfLines={1}>
+                  {t('شاهدوا على {0}', { 0: siteName(url) })}
+                </T>
+                <Ionicons name="open-outline" size={16} color={colors.textMuted} />
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+      </View>
+    ) : null}
+
+    {tab === 'policy' ? (
+      <View style={{ gap: 12 }}>
+        <Card style={{ gap: 10 }}>
+          <Row gap={8}>
+            <Ionicons name="document-text-outline" size={20} color={colors.royal} />
+            <T variant="heading" style={{ fontSize: 17 }}>
+              {t('سياسة الإلغاء والاسترجاع')}
+            </T>
+          </Row>
+          <T color={colors.body} style={{ fontSize: 14.5, lineHeight: 26 }}>
+            {vendor.policy}
+          </T>
+        </Card>
+        <T variant="caption" color={colors.textMuted} style={{ fontSize: 13, lineHeight: 21 }}>
+          {t('يضع كل مقدم خدمة سياسته بنفسه، وتوافقون عليها عند قبول عرض الحجز. إن حدثت مشكلة فتواصلوا معه أولًا، وإن لم تُحل نتدخل نحن.')}
+        </T>
       </View>
     ) : null}
 
@@ -150,9 +205,16 @@ export default function VendorPage() {
             ))}
           </View>
         </Card>
-        {isCouple ? (
+        {isCouple && booked ? (
           <Button title={myReview ? t('تعديل تقييمي') : t('قيّموا هذا المقدم')} icon="star-outline" kind="outline" onPress={() => router.push(`/review/${vendor.id}`)} />
-        ) : null}
+        ) : (
+          <Row gap={8} style={styles.note}>
+            <Ionicons name="lock-closed-outline" size={16} color={colors.textMuted} />
+            <T variant="caption" color={colors.textMuted} style={{ flex: 1, fontSize: 13, lineHeight: 21 }}>
+              {t('يقيّم فقط من حجز عبر myzaffah، حتى تبقى التقييمات صادقة. التقييمات المستوردة من عملاء سابقين معلَّمة بوضوح.')}
+            </T>
+          </Row>
+        )}
         {reviews.map((r) => (
           <ReviewItem key={r.id} review={r} />
         ))}
@@ -172,7 +234,7 @@ export default function VendorPage() {
                 </Row>
               </Row>
               <T style={{ fontFamily: fonts.display, fontSize: 24, lineHeight: 34 }} color={colors.goldText}>
-                {formatPrice(p.price, currency)}
+                {vendor.priceOnRequest ? t('عند الطلب') : formatPrice(p.price, currency)}
               </T>
               <T color={colors.textMuted} style={{ fontSize: 14 }}>
                 {p.details}
@@ -247,11 +309,7 @@ export default function VendorPage() {
           <View style={{ flex: 1, minWidth: 0, gap: 14 }}>
             <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <View style={{ gap: 8, flex: 1 }}>
-                <Row gap={6} style={{ flexWrap: 'wrap' }}>
-                  <Tag label={t(cat?.name ?? '')} icon={cat?.icon} />
-                  {vendor.womenOnlyStaff ? <Tag label={t('طاقم نسائي')} icon="woman-outline" tone="pink" /> : null}
-                  <Tag label={t('موثّق')} icon="shield-checkmark-outline" tone="gold" />
-                </Row>
+                <VendorBadges vendor={vendor} />
                 <T style={{ fontFamily: fonts.display, fontSize: 44, lineHeight: 60 }}>{vendor.name}</T>
                 <Row gap={8}>
                   <Stars value={rating} size={16} />
@@ -288,7 +346,7 @@ export default function VendorPage() {
               {vendor.about}
             </T>
             <Row gap={12} style={{ marginTop: 4 }}>
-              <Fact label={t('يبدأ من')} value={formatPrice(vendor.priceFrom, currency)} />
+              <Fact label={t('يبدأ من')} value={fromPrice} />
               <Fact label={t('يخدم حتى')} value={vendor.travelKm ? t('{0} كم', { 0: ar(vendor.travelKm) }) : t('في موقعه')} />
               <Fact label={t('متوسط الرد')} value={t('ساعتان')} />
             </Row>
@@ -302,14 +360,14 @@ export default function VendorPage() {
                 {t('يبدأ من')}
               </T>
               <T style={{ fontFamily: fonts.display, fontSize: 32, lineHeight: 44 }} color={colors.primary}>
-                {formatPrice(vendor.priceFrom, currency)}
+                {fromPrice}
               </T>
             </View>
             {vendor.packages.map((p) => (
               <Row key={p.name} style={{ justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 }}>
                 <T variant="label">{p.name}</T>
                 <T variant="label" weight="semibold" color={colors.goldText}>
-                  {formatPrice(p.price, currency)}
+                  {vendor.priceOnRequest ? t('عند الطلب') : formatPrice(p.price, currency)}
                 </T>
               </Row>
             ))}
@@ -331,7 +389,7 @@ export default function VendorPage() {
               <Button title={t('سجّلوا الدخول لطلب عرض سعر')} kind="gold" onPress={() => router.push('/auth/couple-login')} />
             )}
             <T variant="caption" color={colors.textMuted} center style={{ fontSize: 12.5, lineHeight: 20 }}>
-              {t('التواصل والحجز داخل myzaffah يحفظ حقكم في التقييم والاعتراض.')}
+              {booked ? t('لديكم حجز مؤكد مع هذا المقدم. يمكنكم الآن رؤية رقمه وتقييمه.') : t('التواصل والحجز داخل myzaffah يحفظ حقكم في التقييم والاعتراض.')}
             </T>
           </View>
         </Wrap>
@@ -391,11 +449,7 @@ export default function VendorPage() {
             </View>
 
             <View style={styles.sheet}>
-              <Row gap={6} style={{ flexWrap: 'wrap' }}>
-                <Tag label={t(cat?.name ?? '')} icon={cat?.icon} />
-                {vendor.womenOnlyStaff ? <Tag label={t('طاقم نسائي')} icon="woman-outline" tone="pink" /> : null}
-                <Tag label={t('موثّق')} icon="shield-checkmark-outline" tone="gold" />
-              </Row>
+              <VendorBadges vendor={vendor} />
               <T variant="display">{vendor.name}</T>
               <Row gap={8}>
                 <Stars value={rating} size={16} />
@@ -409,7 +463,7 @@ export default function VendorPage() {
               <T color={colors.body}>{vendor.about}</T>
 
               <Row gap={10} style={{ marginTop: 4 }}>
-                <Fact label={t('يبدأ من')} value={formatPrice(vendor.priceFrom, currency)} />
+                <Fact label={t('يبدأ من')} value={fromPrice} />
                 <Fact label={t('يخدم حتى')} value={vendor.travelKm ? t('{0} كم', { 0: ar(vendor.travelKm) }) : t('في موقعه')} />
                 <Fact label={t('متوسط الرد')} value={t('ساعتان')} />
               </Row>
@@ -430,7 +484,7 @@ export default function VendorPage() {
             <T variant="caption" color={colors.textMuted}>
               {t('يبدأ من')}
             </T>
-            <T style={{ fontFamily: fonts.display, fontSize: 20, lineHeight: 28 }}>{formatPrice(vendor.priceFrom, currency)}</T>
+            <T style={{ fontFamily: fonts.display, fontSize: 20, lineHeight: 28 }}>{fromPrice}</T>
           </View>
           <Button
             title={requested ? t('تم إرسال الطلب') : t('اطلبوا عرض سعر')}
@@ -493,6 +547,8 @@ const styles = StyleSheet.create({
   allPhotos: { position: 'absolute', bottom: 12, end: 12, backgroundColor: colors.surface, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 14 },
   pillBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 18, borderRadius: 22, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface },
   aside: { width: 360, backgroundColor: colors.surface, borderRadius: 24, borderWidth: 1, borderColor: colors.border, padding: 24, gap: 14, position: 'sticky' as 'relative', top: 24, shadowColor: '#231F1C', shadowOpacity: 0.07, shadowRadius: 30, shadowOffset: { width: 0, height: 10 } },
+  note: { backgroundColor: colors.surfaceAlt, borderRadius: 14, padding: 12, alignItems: 'flex-start' },
+  videoLink: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14 },
   chatBtn: { width: 52, height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
 });
 

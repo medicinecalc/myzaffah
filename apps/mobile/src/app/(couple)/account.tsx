@@ -1,18 +1,21 @@
 import { t } from '../../lib/i18n';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { PrefsBar } from '../../components/PrefsBar';
 import { StarPattern } from '../../components/Pattern';
 import { Button, Card, Chip, PageTitle, Row, Screen, T, Tag } from '../../components/ui';
-import { EVENT_TYPES } from '../../data/planning';
+import { EVENT_TYPES, EXTRAS } from '../../data/planning';
 import { REGIONS, cityById, citiesIn } from '../../data/regions';
 import { ar, formatGregorian } from '../../lib/format';
 import { useStore } from '../../state/AppStore';
 import { colors, fonts, radius, shadow } from '../../theme';
 
 export default function Account() {
-  const { session, wedding, region, setRegion, setCity, saveWedding, signOut, chats, getVendor } = useStore();
+  const store = useStore();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const { session, wedding, region, setRegion, setCity, saveWedding, signOut, chats, getVendor } = store;
   if (session?.kind !== 'couple') return null;
   const initial = (session.name || t('ع')).trim().charAt(0);
   const threads = Object.keys(chats).map(getVendor).filter((v) => v !== undefined);
@@ -56,7 +59,7 @@ export default function Account() {
       <Card style={{ gap: 12 }}>
         <T variant="heading">{t('الدولة والمدينة')}</T>
         <T variant="caption" color={colors.textMuted}>
-          {t('تغيير الدولة يغيّر مقدمي الخدمات والعملة ولهجة التحية.')}
+          {t('تغيير الدولة يغيّر مقدمي الخدمات والعملة.')}
         </T>
         <Row style={{ flexWrap: 'wrap' }}>
           {REGIONS.map((r) => (
@@ -93,15 +96,52 @@ export default function Account() {
         </Card>
       ) : null}
 
-      <Card style={{ gap: 8 }}>
+      <Card style={{ gap: 10 }}>
         <Row style={{ justifyContent: 'space-between' }}>
-          <T variant="heading">{t('الإضافات')}</T>
-          <Tag label={t('التصفح مجاني')} tone="green" />
+          <T variant="heading">{t('الإضافات المميزة')}</T>
+          <Tag label={t('التخطيط مجاني')} tone="green" />
         </Row>
-        <T variant="caption" color={colors.textMuted} style={{ fontSize: 13 }}>
-          {t('تصفح مقدمي الخدمات مجاني دائمًا. تدفعون فقط مقابل إضافات مثل إرسال الدعوات عبر واتساب.')}
+        <T variant="caption" color={colors.textMuted} style={{ fontSize: 13, lineHeight: 20 }}>
+          {t('كل أدوات التخطيط والدعوات عبر واتساب مجانية. هذه إضافات اختيارية مدفوعة نطلقها قريبًا.')}
         </T>
+        {EXTRAS.map((x) => {
+          const on = store.extras.includes(x.id);
+          return (
+            <Row key={x.id} gap={12} style={{ alignItems: 'flex-start', paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
+              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.royalSoft, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name={x.icon} size={20} color={colors.royal} />
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <T variant="label" weight="semibold">
+                  {t(x.name)}
+                </T>
+                <T variant="caption" color={colors.textMuted} style={{ lineHeight: 19 }}>
+                  {t(x.body)}
+                </T>
+                <Button title={on ? t('سنبلغكم عند الإطلاق ✓') : t('أبلغوني عند الإطلاق')} kind={on ? 'ghost' : 'outline'} small onPress={() => store.toggleExtra(x.id)} style={{ alignSelf: 'flex-start', marginTop: 6 }} />
+              </View>
+            </Row>
+          );
+        })}
       </Card>
+
+      <Row gap={14} style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
+        <Button title={t('الشروط')} kind="ghost" small onPress={() => router.push('/legal/terms')} />
+        <Button title={t('الخصوصية')} kind="ghost" small onPress={() => router.push('/legal/privacy')} />
+        <Button title={t('المقالات')} kind="ghost" small onPress={() => router.push('/articles')} />
+      </Row>
+
+      {confirmDelete ? (
+        <Card style={{ gap: 10, borderColor: colors.crimson }}>
+          <T color={colors.crimson} variant="label">
+            {t('سيُحذف فرحكم وضيوفكم ومحادثاتكم وخططكم نهائيًا. هل أنتم متأكدون؟')}
+          </T>
+          <Row gap={8}>
+            <Button title={t('نعم، احذفوا حسابي')} kind="danger" small onPress={() => { store.deleteAccount(); router.replace('/'); }} />
+            <Button title={t('إلغاء')} kind="ghost" small onPress={() => setConfirmDelete(false)} />
+          </Row>
+        </Card>
+      ) : null}
 
       <Button
         title={t('تسجيل الخروج')}
@@ -112,6 +152,7 @@ export default function Account() {
           router.replace('/');
         }}
       />
+      {confirmDelete ? null : <Button title={t('حذف الحساب')} kind="ghost" small onPress={() => setConfirmDelete(true)} />}
     </Screen>
   );
 }

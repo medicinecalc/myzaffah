@@ -59,7 +59,7 @@ export function DesktopHome() {
               {isCouple ? t('أهلًا {0}، لنكمل تجهيز فرحكم', { 0: session.name }) : t('كل ما تحتاجونه لزفافكم، في مكان واحد')}
             </T>
             <T color="#D8E4DE" style={{ fontSize: 18, lineHeight: 34, maxWidth: 580 }}>
-              {t('قاعات، مصورات، زفّات وزهور في الخليج والشام والعراق، مع قائمة مهام وميزانية وضيوف تخطط بها العائلة معًا.')}
+              {t('قاعات، مصورات، زفّات وزهور في الخليج والشام والعراق، مع قائمة مهام وضيوف وبطاقات دعوة تخطط بها العائلة معًا.')}
             </T>
             <View style={styles.searchBox}>
               <Select label={t('ماذا تبحثون عنه؟')} value={catId} onChange={setCatId} minWidth={180} options={CATEGORIES.map((c) => ({ value: c.id, label: t(c.name) }))} />

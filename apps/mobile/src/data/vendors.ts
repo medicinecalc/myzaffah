@@ -232,7 +232,8 @@ export const SAMPLE_REVIEWS: Review[] = VENDORS.flatMap((vendor, vi) =>
       verifiedBooking: k !== 2,
       source: k === 2 ? 'imported' : 'booking',
       vendorReply: k === 0 ? 'شكرًا لكم، سعدنا بخدمتكم ونتمنى لكم حياة سعيدة.' : undefined,
-      dispute: 'none',
+      // One sample review a vendor reported, so the admin queue has something to show.
+      dispute: vendor.id === 'hall-3' && k === 1 ? 'under_review' : 'none',
     } satisfies Review;
   }),
 );

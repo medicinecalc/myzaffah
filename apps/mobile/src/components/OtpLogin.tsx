@@ -31,7 +31,7 @@ export function OtpLogin({ onVerified, cta }: { onVerified: (contact: string) =>
     return (
       <View style={{ gap: space.lg }}>
         <T color={colors.textMuted}>
-          أرسلنا رمز تحقق إلى {contact}. {method === 'phone' ? t('تصلك الرسالة عبر واتساب أو رسالة نصية.') : t('تفقد بريدك الإلكتروني.')}
+          {t('أرسلنا رمز تحقق إلى {0}.', { 0: contact })} {method === 'phone' ? t('تصلكم الرسالة عبر واتساب أو رسالة نصية.') : t('تفقدوا بريدكم الإلكتروني.')}
         </T>
         <Field
           label={t('رمز التحقق')}

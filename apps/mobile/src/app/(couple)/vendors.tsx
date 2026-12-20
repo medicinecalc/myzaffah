@@ -10,7 +10,7 @@ import { colors, radius } from '../../theme';
 
 /** Vendors hub: the couple's own vendors first, then every category. */
 export default function Vendors() {
-  const { favorites, quoteRequests, chats, reviews } = useStore();
+  const { favorites, quoteRequests, chats, reviews, bookingList } = useStore();
   const mine = new Set([...favorites, ...quoteRequests]).size;
   const threads = Object.keys(chats).length;
   const myReviews = reviews.filter((r) => r.id.startsWith('u-')).length;
@@ -19,6 +19,7 @@ export default function Vendors() {
   const tools: { icon: React.ComponentProps<typeof Ionicons>['name']; title: string; sub: string; href: Href }[] = [
     { icon: 'storefront-outline', title: t('مدير مقدمي الخدمات'), sub: t('{n} محفوظون أو تواصلتم معهم', { n: ar(mine) }), href: '/manager' },
     { icon: 'chatbubble-outline', title: t('صندوق الرسائل'), sub: t('{n} محادثات', { n: ar(threads) }), href: '/inbox' },
+    { icon: 'calendar-outline', title: t('حجوزاتي'), sub: t('{n} حجوزات', { n: ar(bookingList.length) }), href: '/bookings' },
     { icon: 'star-outline', title: t('تقييماتي'), sub: t('{n} تقييمات كتبتموها', { n: ar(myReviews) }), href: '/my-reviews' },
   ];
 

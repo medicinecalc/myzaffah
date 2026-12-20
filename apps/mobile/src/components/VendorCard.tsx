@@ -14,7 +14,7 @@ import { Photo, Rating, Row, T, Tag } from './ui';
 
 /** The big listing card: photo, name, the vendor's own short description, rating, and quick facts. */
 export function VendorCard({ vendor, distance, currency }: { vendor: Vendor; distance?: number; currency: CurrencyCode }) {
-  const { favorites, toggleFavorite, ratingFor, session, honorsFor } = useStore();
+  const { favorites, toggleFavorite, ratingFor, session, honorsFor, isFounding } = useStore();
   const honored = honorsFor(vendor.id).includes(honorYear());
   const saved = favorites.includes(vendor.id);
   const { rating, count } = ratingFor(vendor.id);
@@ -63,8 +63,9 @@ export function VendorCard({ vendor, distance, currency }: { vendor: Vendor; dis
         </T>
         <Row gap={6} style={{ flexWrap: 'wrap', marginTop: 4 }}>
           {distance !== undefined ? <Tag label={formatKm(distance)} icon="navigate-outline" tone="grey" /> : null}
-          <Tag label={t('يبدأ من {0}', { 0: formatPrice(vendor.priceFrom, currency) })} tone="gold" />
-          {vendor.womenOnlyStaff ? <Tag label={t('طاقم نسائي')} icon="woman-outline" tone="pink" /> : null}
+          <Tag label={vendor.priceOnRequest ? t('السعر عند الطلب') : t('يبدأ من {0}', { 0: formatPrice(vendor.priceFrom, currency) })} tone="gold" />
+          {vendor.womenOnlyStaff ? <Tag label={t('إدارة وطاقم نسائي')} icon="woman" tone="pink" /> : null}
+          {isFounding(vendor.id) ? <Tag label={t('من المؤسسين')} icon="ribbon-outline" tone="royal" /> : null}
         </Row>
       </View>
     </Pressable>

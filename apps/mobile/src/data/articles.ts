@@ -20,6 +20,8 @@ export type Article = {
   body: L[];
 };
 
+export const KIND_LABEL: Record<Article['kind'], string> = { guide: 'دليل', tradition: 'عادات وتقاليد', dana: 'الدانة' };
+
 export const ARTICLES: Article[] = [
   {
     id: 'plan-12-months',

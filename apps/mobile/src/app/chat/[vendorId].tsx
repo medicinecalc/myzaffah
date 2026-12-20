@@ -4,11 +4,14 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Empty, Photo, RoundButton, Row, T } from '../../components/ui';
+import { BookingCard } from '../../components/BookingCard';
+import { Button, Chip, Empty, Field, Photo, RoundButton, Row, T } from '../../components/ui';
+import type { Booking } from '../../data/bookings';
+import { currencyOfCity } from '../../data/regions';
 import { categoryById } from '../../data/categories';
-import { ar } from '../../lib/format';
+import { ar, formatPrice, toWesternDigits } from '../../lib/format';
 import { useStore, type ChatMessage } from '../../state/AppStore';
 import { colors, fonts, radius } from '../../theme';
 
@@ -30,12 +33,27 @@ export default function Chat() {
   const me: ChatMessage['from'] = store.session?.kind === 'vendor' ? 'vendor' : 'couple';
   const [text, setText] = useState('');
   const [warning, setWarning] = useState(false);
+  const [offerOpen, setOfferOpen] = useState(false);
+  const [pkg, setPkg] = useState(0);
+  const [date, setDate] = useState('2027-04-10');
+  const [price, setPrice] = useState('');
+  const [payment, setPayment] = useState<Booking['payment']>('in_app');
   const list = useRef<FlatList<ChatMessage>>(null);
 
   if (!vendor) return <Empty icon="alert-circle" title={t('المحادثة غير موجودة')} />;
   const cat = categoryById(vendor.categoryId);
   const messages = store.chats[vendor.id] ?? [];
   const title = me === 'couple' ? vendor.name : t('العرسان: سارة وفهد');
+  const booked = store.hasBooking(vendor.id);
+  const currency = currencyOfCity(vendor.cityId);
+
+  const sendOffer = () => {
+    const p = vendor.packages[pkg];
+    const amount = Number(toWesternDigits(price)) || p?.price || vendor.priceFrom;
+    store.sendOffer(vendor.id, { date, packageName: p?.name ?? t('باقة خاصة'), price: amount, payment });
+    setOfferOpen(false);
+    setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50);
+  };
 
   const send = () => {
     if (!text.trim()) return;
@@ -47,7 +65,10 @@ export default function Chat() {
 
   const attach = async () => {
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
-    if (!res.canceled && res.assets[0]) store.sendMessage(vendor.id, me, t('📷 صورة إلهام'));
+    if (!res.canceled && res.assets[0]) {
+      store.sendPhoto(vendor.id, me, res.assets[0].uri);
+      setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50);
+    }
   };
 
   return (
@@ -66,7 +87,50 @@ export default function Chat() {
             </T>
           </Row>
         </View>
+        {me === 'vendor' ? (
+          <Button title={t('عرض حجز')} icon="calendar-outline" small kind="gold" onPress={() => setOfferOpen((x) => !x)} />
+        ) : booked ? (
+          <Button title={t('حجوزاتي')} icon="calendar-outline" small kind="outline" onPress={() => router.push('/bookings')} />
+        ) : null}
       </Row>
+
+      {offerOpen ? (
+        <View style={styles.offerForm}>
+          <T variant="heading" style={{ fontSize: 16 }}>
+            {t('إرسال عرض حجز')}
+          </T>
+          <T variant="caption" color={colors.textMuted} style={{ fontSize: 12.5 }}>
+            {t('يرى العرسان الباقة والسعر وسياسة الإلغاء الخاصة بكم، ويؤكدون الحجز من المحادثة.')}
+          </T>
+          <Row gap={6} style={{ flexWrap: 'wrap' }}>
+            {vendor.packages.map((p, i) => (
+              <Chip key={p.name} label={p.name} selected={pkg === i} onPress={() => { setPkg(i); setPrice(''); }} />
+            ))}
+          </Row>
+          <Row gap={10}>
+            <View style={{ flex: 1 }}>
+              <Field label={t('تاريخ المناسبة')} value={date} onChangeText={setDate} placeholder="2027-04-10" />
+            </View>
+            <View style={{ flex: 1 }}>
+            <Field
+              label={t('السعر')}
+              value={price}
+              onChangeText={setPrice}
+              keyboardType="numeric"
+              placeholder={formatPrice(vendor.packages[pkg]?.price ?? vendor.priceFrom, currency)}
+            />
+            </View>
+          </Row>
+          <Row gap={6}>
+            <Chip label={t('الدفع داخل التطبيق')} icon="card-outline" selected={payment === 'in_app'} onPress={() => setPayment('in_app')} />
+            <Chip label={t('الدفع مباشرة')} icon="cash-outline" selected={payment === 'direct'} onPress={() => setPayment('direct')} />
+          </Row>
+          <Row gap={8}>
+            <Button title={t('إرسال العرض')} icon="send" small style={{ flex: 1 }} onPress={sendOffer} />
+            <Button title={t('إلغاء')} kind="ghost" small onPress={() => setOfferOpen(false)} />
+          </Row>
+        </View>
+      ) : null}
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <FlatList
@@ -76,15 +140,43 @@ export default function Chat() {
           contentContainerStyle={{ padding: 16, gap: 10 }}
           onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
           ListHeaderComponent={
-            <View style={styles.notice}>
-              <Ionicons name="shield-checkmark-outline" size={18} color={colors.goldText} />
-              <T variant="caption" color={colors.body} style={{ flex: 1, fontSize: 12.5 }}>
-                {t('المحادثة داخل التطبيق تحمي حقكم. لا تُشارك أرقام الهاتف أو الحسابات قبل الحجز، وتُخفى تلقائيًا.')}
-              </T>
-            </View>
+            booked ? (
+              <View style={[styles.notice, { backgroundColor: colors.primarySoft }]}>
+                <Ionicons name="lock-open-outline" size={18} color={colors.primary} />
+                <T variant="caption" color={colors.body} style={{ flex: 1, fontSize: 12.5, lineHeight: 20 }}>
+                  {t('تم تأكيد الحجز عبر myzaffah، لذا أصبح بإمكانكم تبادل أرقام الهاتف والبريد الإلكتروني.')}
+                </T>
+              </View>
+            ) : (
+              <View style={styles.notice}>
+                <Ionicons name="shield-checkmark-outline" size={18} color={colors.goldText} />
+                <T variant="caption" color={colors.body} style={{ flex: 1, fontSize: 12.5, lineHeight: 20 }}>
+                  {t('نُخفي أرقام الهاتف والبريد والروابط حتى يُؤكَّد الحجز داخل التطبيق. هذا يحفظ حقكم في التقييم والاعتراض، ويحمي مقدم الخدمة من الطلبات الوهمية.')}
+                </T>
+              </View>
+            )
           }
           renderItem={({ item }) => {
             const mine = item.from === me;
+            const side = { alignSelf: mine === isRTL() ? 'flex-start' : 'flex-end' } as const;
+            const booking = item.bookingId ? store.bookingList.find((b) => b.id === item.bookingId) : undefined;
+            if (booking) {
+              return (
+                <View style={[side, { gap: 6, width: '86%', maxWidth: 380 }]}>
+                  <BookingCard booking={booking} viewer={me} compact />
+                </View>
+              );
+            }
+            if (item.uri) {
+              return (
+                <View style={[styles.photoMsg, side]}>
+                  <Image source={{ uri: item.uri }} style={{ width: 220, height: 220, borderRadius: 14 }} accessibilityLabel={t('صورة مرسلة')} />
+                  <T variant="caption" color={colors.textMuted} style={{ fontSize: 11, alignSelf: 'flex-end' }}>
+                    {time(item.at)}
+                  </T>
+                </View>
+              );
+            }
             return (
               <View style={[styles.bubble, mine ? styles.mine : styles.theirs, { alignSelf: mine === isRTL() ? 'flex-start' : 'flex-end' }]}>
                 <T color={mine ? '#FAF6EE' : colors.text} style={{ fontSize: 14.5, lineHeight: 24 }}>
@@ -105,13 +197,13 @@ export default function Chat() {
           <View style={styles.warning}>
             <Ionicons name="alert-circle" size={18} color={colors.rose} />
             <T variant="caption" color={colors.roseText} style={{ flex: 1, fontSize: 12.5 }}>
-              {t('أخفينا معلومات تواصل من رسالتكم. التواصل خارج التطبيق قبل الحجز مخالف لاتفاقية مقدمي الخدمات.')}
+              {t('أخفينا رقمًا أو رابطًا من رسالتكم. ستظهر معلومات التواصل لكلا الطرفين بعد تأكيد الحجز داخل التطبيق.')}
             </T>
           </View>
         ) : null}
 
         <Row gap={10} style={styles.composer}>
-          <Pressable onPress={attach} style={styles.iconBtn} accessibilityLabel={t('إرفاق صورة إلهام')}>
+          <Pressable onPress={attach} style={styles.iconBtn} accessibilityLabel={t('إرسال صورة')}>
             <Ionicons name="image-outline" size={21} color={colors.primary} />
           </Pressable>
           <TextInput
@@ -139,6 +231,8 @@ const styles = StyleSheet.create({
   mine: { alignSelf: 'flex-start', backgroundColor: colors.primary, borderBottomStartRadius: 6 },
   theirs: { alignSelf: 'flex-end', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderBottomEndRadius: 6 },
   warning: { flexDirection: 'row', gap: 8, backgroundColor: colors.roseSoft, marginHorizontal: 16, marginBottom: 8, padding: 10, borderRadius: 12 },
+  offerForm: { backgroundColor: colors.surface, padding: 16, gap: 10, borderBottomWidth: 1, borderBottomColor: colors.borderStrong },
+  photoMsg: { padding: 4, gap: 2, backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border },
   composer: { paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.borderStrong, backgroundColor: colors.surface },
   iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft },
   send: { backgroundColor: colors.primary },

@@ -125,7 +125,7 @@ export default function CategoryListing() {
             <T variant="label" weight="bold">
               {t('الطاقم')}
             </T>
-            <Checkbox checked={womenOnly} onPress={() => setWomenOnly((x) => !x)} label={t('طاقم نسائي فقط')} />
+            <Checkbox checked={womenOnly} onPress={() => setWomenOnly((x) => !x)} label={t('إدارة وطاقم نسائي فقط')} />
             <View style={styles.divider} />
             <Row gap={8}>
               <Pearl size={18} />
@@ -229,7 +229,7 @@ export default function CategoryListing() {
               <Chip label={t('الأعلى تقييمًا')} icon="star" selected={sort === 'rating'} onPress={() => setSort('rating')} />
               <Chip label={t('الأقرب')} icon="navigate" selected={sort === 'nearest'} onPress={() => setSort('nearest')} />
               <Chip label={t('الأقل سعرًا')} icon="pricetag" selected={sort === 'price'} onPress={() => setSort('price')} />
-              <Chip label={t('طاقم نسائي')} icon="woman" selected={womenOnly} onPress={() => setWomenOnly((x) => !x)} />
+              <Chip label={t('إدارة وطاقم نسائي')} icon="woman" selected={womenOnly} onPress={() => setWomenOnly((x) => !x)} />
               <Chip label={t('الدانة {0}', { 0: ar(honorYear()) })} icon="ellipse" selected={honoredOnly} onPress={() => setHonoredOnly((x) => !x)} />
             </ScrollView>
           </View>

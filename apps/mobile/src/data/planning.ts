@@ -67,3 +67,9 @@ export type Invitation = {
   /** A photo of the couple shown on the card and in the WhatsApp link preview. */
   photoUri: string | null;
 };
+
+/** Optional paid extras for couples, launching later. Planning itself stays free. */
+export const EXTRAS: { id: string; name: string; body: string; icon: 'print-outline' | 'videocam-outline' }[] = [
+  { id: 'printed', name: 'بطاقات دعوة مطبوعة', body: 'نطبع بطاقتكم على ورق فاخر ونوصلها إليكم، بالتصميم نفسه الذي اخترتموه.', icon: 'print-outline' },
+  { id: 'stream', name: 'بث مباشر للفرح', body: 'رابط خاص يشاهد منه الأقارب في الخارج، يصل فقط إلى من تختارونه، ولا يشمل قسم النساء إلا بطلبكم.', icon: 'videocam-outline' },
+];

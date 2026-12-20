@@ -5,9 +5,11 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { StarPattern } from '../../components/Pattern';
 import { Button, Card, Chip, Field, PageTitle, Row, Screen, T, Tag } from '../../components/ui';
 import type { Household, Rsvp, Side } from '../../data/guests';
-import { cityById, regionById, type RegionId } from '../../data/regions';
-import { ar, formatGregorian, formatPrice, toWesternDigits } from '../../lib/format';
-import { downloadInvite, inviteSvg } from '../../lib/invite';
+import { ar, toWesternDigits } from '../../lib/format';
+import { downloadInvite, openWhatsApp, rsvpLink } from '../../lib/invite';
+import { useInvitation } from '../../lib/useInvitation';
+import { InviteCard } from '../../components/InviteCard';
+import { router } from 'expo-router';
 import { useStore } from '../../state/AppStore';
 import { colors, fonts, radius, shadow } from '../../theme';
 
@@ -17,25 +19,30 @@ const RSVP_TAG: Record<Rsvp, { label: string; tone: 'green' | 'gold' | 'rose' }>
   no: { label: 'اعتذروا', tone: 'rose' },
 };
 
-/** Price of the WhatsApp invitations add-on, per wedding (couples browse for free). */
-const INVITES_ADDON: Record<RegionId, number> = { SA: 79, AE: 79, JO: 15, IQ: 30000, KW: 7, QA: 79, BH: 8, OM: 8, LB: 21 };
+type Filter = 'all' | Side | 'men' | 'women';
 
 export default function Guests() {
   const store = useStore();
-  const { guests, wedding, region, session } = store;
-  const [side, setSide] = useState<'all' | Side>('all');
+  const { guests, wedding, region } = store;
+  const [filter, setFilter] = useState<Filter>('all');
   const [adding, setAdding] = useState(false);
-  const [confirmSend, setConfirmSend] = useState(false);
-  const reg = regionById(region);
+  const separate = wedding?.halls === 'separate';
+  const { inv, date } = useInvitation();
 
-  const shown = useMemo(() => guests.filter((g) => side === 'all' || g.side === side), [guests, side]);
+  const shown = useMemo(
+    () => guests.filter((g) => filter === 'all' || g.side === filter || (separate && (filter === 'men' || filter === 'women') && (g.section === filter || g.section === 'all'))),
+    [guests, filter, separate],
+  );
   const people = guests.reduce((s, g) => s + g.count, 0);
   const yes = guests.filter((g) => g.rsvp === 'yes').reduce((s, g) => s + g.count, 0);
   const unsent = guests.filter((g) => !g.sent);
+  const inSection = (sec: 'men' | 'women') => guests.filter((g) => g.section === sec || g.section === 'all').reduce((s, g) => s + g.count, 0);
 
-  const date = wedding?.date ? formatGregorian(new Date(wedding.date)) : t('التاريخ لاحقًا');
-  const place = t(cityById(wedding?.cityId ?? '')?.name ?? '');
-  const names = session?.kind === 'couple' && session.name ? session.name : t('العروسين');
+  const send = (g: Household) => {
+    const text = t('السلام عليكم {0}، يسرّنا دعوتكم لحضور حفل زفاف {1} يوم {2}. نرجو تأكيد حضوركم من الرابط:', { 0: g.name, 1: inv.names, 2: date }) + `\n${rsvpLink(g.id)}`;
+    openWhatsApp(g.phone, region, text);
+    store.sendInvites([g.id]);
+  };
 
   return (
     <Screen>
@@ -54,28 +61,18 @@ export default function Guests() {
 
       {/* Invitation card */}
       <Card raised style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
-        <View style={styles.cardPreview}>
-          <View style={styles.cardArch}>
-            <T style={{ fontFamily: fonts.calligraphy, fontSize: 13, lineHeight: 22 }} color={colors.primary} center numberOfLines={2}>
-              {names}
-            </T>
-          </View>
-        </View>
+        <InviteCard inv={inv} date={date} width={78} />
         <View style={{ flex: 1, gap: 6 }}>
           <T variant="heading" style={{ fontSize: 16 }}>
             {t('بطاقة الدعوة')}
           </T>
           <T variant="caption" color={colors.textMuted}>
-            {date}
-            {place ? ` · ${place}` : ''}
+            {t('أربعة تصاميم، مع صورتكم إن أحببتم. تصل صورةً وتحتها رابط تأكيد الحضور.')}
           </T>
-          <Button
-            title={t('تحميل البطاقة')}
-            icon="download-outline"
-            kind="outline"
-            small
-            onPress={() => downloadInvite(inviteSvg({ names, date, place: place ? t('في {0}', { 0: place }) : '' }))}
-          />
+          <Row gap={8} style={{ flexWrap: 'wrap' }}>
+            <Button title={t('تصميم البطاقة')} icon="color-palette-outline" kind="outline" small onPress={() => router.push('/invitation')} />
+            <Button title={t('تحميل')} icon="download-outline" kind="ghost" small onPress={() => downloadInvite(inv, date)} />
+          </Row>
         </View>
       </Card>
 
@@ -87,42 +84,32 @@ export default function Guests() {
               {t('{0} بيوت لم تصلهم الدعوة', { 0: ar(unsent.length) })}
             </T>
           </Row>
-          {confirmSend ? (
-            <>
-              <T color={colors.body} style={{ fontSize: 14 }}>
-                {t('إرسال الدعوات عبر واتساب إضافة مدفوعة بمبلغ {0} لكل الفرح، وتشمل متابعة الردود تلقائيًا.', { 0: formatPrice(INVITES_ADDON[region], reg.currency) })}
-              </T>
-              <Row>
-                <Button
-                  title={t('تفعيل وإرسال')}
-                  kind="gold"
-                  small
-                  style={{ flex: 1 }}
-                  onPress={() => {
-                    store.sendInvites(unsent.map((g) => g.id));
-                    setConfirmSend(false);
-                  }}
-                />
-                <Button title={t('لاحقًا')} kind="ghost" small onPress={() => setConfirmSend(false)} />
-              </Row>
-            </>
-          ) : (
-            <Button title={t('إرسال الدعوات عبر واتساب')} kind="primary" small icon="send" onPress={() => setConfirmSend(true)} />
-          )}
+          <T color={colors.body} style={{ fontSize: 13.5, lineHeight: 22 }}>
+            {t('الإرسال مجاني من واتساب الخاص بكم. يفتح واتساب برسالة جاهزة ورابط خاص بكل بيت، وتصلكم ردودهم هنا تلقائيًا.')}
+          </T>
+          <Button title={t('إرسال إلى {0}', { 0: unsent[0].name })} kind="primary" small icon="logo-whatsapp" onPress={() => send(unsent[0])} />
         </Card>
       ) : null}
 
-      <Row>
-        <Chip label={t('الكل')} selected={side === 'all'} onPress={() => setSide('all')} />
-        <Chip label={t('أهل العروس')} selected={side === 'bride'} onPress={() => setSide('bride')} />
-        <Chip label={t('أهل العريس')} selected={side === 'groom'} onPress={() => setSide('groom')} />
+      <Row style={{ flexWrap: 'wrap' }}>
+        <Chip label={t('الكل')} selected={filter === 'all'} onPress={() => setFilter('all')} />
+        <Chip label={t('أهل العروس')} selected={filter === 'bride'} onPress={() => setFilter('bride')} />
+        <Chip label={t('أهل العريس')} selected={filter === 'groom'} onPress={() => setFilter('groom')} />
+        {separate ? (
+          <>
+            <Chip label={t('قسم النساء ({0})', { 0: ar(inSection('women')) })} icon="woman-outline" selected={filter === 'women'} onPress={() => setFilter('women')} />
+            <Chip label={t('قسم الرجال ({0})', { 0: ar(inSection('men')) })} icon="man-outline" selected={filter === 'men'} onPress={() => setFilter('men')} />
+          </>
+        ) : null}
       </Row>
 
       <View style={{ gap: 10 }}>
         {shown.map((g) => (
-          <GuestRow key={g.id} g={g} onRsvp={(r) => store.setRsvp(g.id, r)} />
+          <GuestRow key={g.id} g={g} separate={separate} onRsvp={(r) => store.setRsvp(g.id, r)} onSend={() => send(g)} />
         ))}
       </View>
+
+      <Button title={t('مخطط الجلوس')} icon="grid-outline" kind="outline" onPress={() => router.push('/seating')} />
     </Screen>
   );
 }
@@ -140,7 +127,7 @@ function Stat({ value, label }: { value: string; label: string }) {
   );
 }
 
-function GuestRow({ g, onRsvp }: { g: Household; onRsvp: (r: Rsvp) => void }) {
+function GuestRow({ g, onRsvp, onSend, separate }: { g: Household; onRsvp: (r: Rsvp) => void; onSend: () => void; separate: boolean }) {
   const [open, setOpen] = useState(false);
   const tag = g.sent ? RSVP_TAG[g.rsvp] : { label: t('لم تُرسل'), tone: 'grey' as const };
   return (
@@ -155,15 +142,21 @@ function GuestRow({ g, onRsvp }: { g: Household; onRsvp: (r: Rsvp) => void }) {
           </T>
           <T variant="caption" color={colors.textMuted}>
             {t('{0} أشخاص · من طرف {1}', { 0: ar(g.count), 1: g.inviter })}
+            {separate && g.section !== 'all' ? ` · ${g.section === 'women' ? t('قسم النساء') : t('قسم الرجال')}` : ''}
           </T>
         </View>
         <Tag label={t(tag.label)} tone={tag.tone} />
       </Row>
-      {open && g.sent ? (
-        <Row style={{ marginTop: 10 }}>
-          <Chip label={t('حاضرون')} selected={g.rsvp === 'yes'} onPress={() => onRsvp('yes')} />
-          <Chip label={t('بانتظار')} selected={g.rsvp === 'pending'} onPress={() => onRsvp('pending')} />
-          <Chip label={t('معتذرون')} selected={g.rsvp === 'no'} onPress={() => onRsvp('no')} />
+      {open ? (
+        <Row style={{ marginTop: 10, flexWrap: 'wrap' }}>
+          {g.sent ? (
+            <>
+              <Chip label={t('حاضرون')} selected={g.rsvp === 'yes'} onPress={() => onRsvp('yes')} />
+              <Chip label={t('بانتظار')} selected={g.rsvp === 'pending'} onPress={() => onRsvp('pending')} />
+              <Chip label={t('معتذرون')} selected={g.rsvp === 'no'} onPress={() => onRsvp('no')} />
+            </>
+          ) : null}
+          <Chip label={g.sent ? t('إعادة الإرسال') : t('إرسال عبر واتساب')} icon="logo-whatsapp" onPress={onSend} />
         </Row>
       ) : null}
     </Pressable>
@@ -176,6 +169,8 @@ function AddGuest({ onDone }: { onDone: () => void }) {
   const [phone, setPhone] = useState('');
   const [count, setCount] = useState('');
   const [side, setSide] = useState<Side>('bride');
+  const separate = wedding?.halls === 'separate';
+  const [section, setSection] = useState<Household['section']>(separate ? 'women' : 'all');
   const n = Number(toWesternDigits(count)) || 0;
   return (
     <Card style={{ gap: 12 }}>
@@ -193,11 +188,18 @@ function AddGuest({ onDone }: { onDone: () => void }) {
         <Chip label={t('أهل العروس')} selected={side === 'bride'} onPress={() => setSide('bride')} />
         <Chip label={t('أهل العريس')} selected={side === 'groom'} onPress={() => setSide('groom')} />
       </Row>
+      {separate ? (
+        <Row style={{ flexWrap: 'wrap' }}>
+          <Chip label={t('قسم النساء')} icon="woman-outline" selected={section === 'women'} onPress={() => setSection('women')} />
+          <Chip label={t('قسم الرجال')} icon="man-outline" selected={section === 'men'} onPress={() => setSection('men')} />
+          <Chip label={t('القسمان')} selected={section === 'all'} onPress={() => setSection('all')} />
+        </Row>
+      ) : null}
       <Button
         title={t('حفظ')}
         disabled={!name.trim() || n < 1}
         onPress={() => {
-          addGuest({ name: name.trim(), phone: toWesternDigits(phone), count: n, side, inviter: side === 'bride' ? t('أهل العروس') : t('أهل العريس'), section: wedding?.halls === 'separate' ? 'women' : 'all' });
+          addGuest({ name: name.trim(), phone: toWesternDigits(phone), count: n, side, inviter: side === 'bride' ? t('أهل العروس') : t('أهل العريس'), section });
           onDone();
         }}
       />
