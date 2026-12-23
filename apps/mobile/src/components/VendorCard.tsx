@@ -7,6 +7,7 @@ import type { Vendor } from '../data/vendors';
 import type { CurrencyCode } from '../lib/currency';
 import { honorYear } from '../lib/honors';
 import { HonorPill } from './Pearl';
+import { usePrivacy } from '../lib/privacy';
 import { formatKm, formatPrice } from '../lib/format';
 import { useStore } from '../state/AppStore';
 import { colors, radius, shadow, space } from '../theme';
@@ -15,6 +16,7 @@ import { Photo, Rating, Row, T, Tag } from './ui';
 /** The big listing card: photo, name, the vendor's own short description, rating, and quick facts. */
 export function VendorCard({ vendor, distance, currency }: { vendor: Vendor; distance?: number; currency: CurrencyCode }) {
   const { favorites, toggleFavorite, ratingFor, session, honorsFor, isFounding } = useStore();
+  const privacy = usePrivacy();
   const honored = honorsFor(vendor.id).includes(honorYear());
   const saved = favorites.includes(vendor.id);
   const { rating, count } = ratingFor(vendor.id);
@@ -59,7 +61,7 @@ export function VendorCard({ vendor, distance, currency }: { vendor: Vendor; dis
           <Rating value={rating} count={count} />
         </Row>
         <T color={colors.body} style={{ fontSize: 14, lineHeight: 23 }} numberOfLines={2}>
-          {vendor.short}
+          {privacy.vendorText(vendor.short, vendor.id)}
         </T>
         <Row gap={6} style={{ flexWrap: 'wrap', marginTop: 4 }}>
           {distance !== undefined ? <Tag label={formatKm(distance)} icon="navigate-outline" tone="grey" /> : null}

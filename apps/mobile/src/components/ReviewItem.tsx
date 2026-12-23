@@ -3,10 +3,12 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import type { Review } from '../data/vendors';
 import { formatGregorian } from '../lib/format';
+import { usePrivacy } from '../lib/privacy';
 import { colors, fonts, space } from '../theme';
 import { Card, Row, Stars, T, Tag } from './ui';
 
 export function ReviewItem({ review, footer }: { review: Review; footer?: ReactNode }) {
+  const privacy = usePrivacy();
   const initial = review.author.trim().charAt(0);
   return (
     <Card style={{ gap: 10 }}>
@@ -18,7 +20,7 @@ export function ReviewItem({ review, footer }: { review: Review; footer?: ReactN
         </View>
         <View style={{ flex: 1 }}>
           <T variant="label" weight="semibold">
-            {review.author}
+            {privacy.personName(review.author)}
           </T>
           <T variant="caption" color={colors.textMuted}>
             {formatGregorian(new Date(review.date))}
@@ -35,7 +37,7 @@ export function ReviewItem({ review, footer }: { review: Review; footer?: ReactN
         {review.dispute === 'under_review' ? <Tag label={t('قيد المراجعة')} icon="time-outline" tone="gold" /> : null}
       </Row>
       <T color={colors.body} style={{ fontSize: 14.5, lineHeight: 24 }}>
-        {review.body}
+        {privacy.vendorText(review.body, review.vendorId)}
       </T>
       {review.vendorReply ? (
         <View style={{ backgroundColor: colors.surfaceAlt, borderRadius: 12, padding: space.md, gap: 2, borderStartWidth: 3, borderStartColor: colors.gold }}>
@@ -43,7 +45,7 @@ export function ReviewItem({ review, footer }: { review: Review; footer?: ReactN
             {t('رد مقدم الخدمة')}
           </T>
           <T variant="caption" color={colors.body} style={{ fontSize: 13.5, lineHeight: 22 }}>
-            {review.vendorReply}
+            {privacy.vendorText(review.vendorReply, review.vendorId)}
           </T>
         </View>
       ) : null}

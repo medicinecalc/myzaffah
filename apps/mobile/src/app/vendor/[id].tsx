@@ -11,6 +11,7 @@ import { ReviewItem } from '../../components/ReviewItem';
 import { Button, Card, Checkbox, Empty, Photo, Progress, Row, Stars, T, Tag } from '../../components/ui';
 import { HonorBanner } from '../../components/Pearl';
 import { VendorBadges } from '../../components/VendorBadges';
+import { usePrivacy } from '../../lib/privacy';
 import type { MediaItem } from '../../data/vendors';
 import { categoryById } from '../../data/categories';
 import { cityById, regionById } from '../../data/regions';
@@ -53,9 +54,24 @@ function videoIcon(url: string): 'logo-youtube' | 'logo-instagram' | 'logo-vimeo
   return 'play-circle-outline';
 }
 
+function SignUpPrompt({ text }: { text: string }) {
+  return (
+    <Pressable onPress={() => router.push('/auth/couple-login')} style={styles.signup} accessibilityRole="button">
+      <Ionicons name="lock-closed-outline" size={18} color={colors.royal} />
+      <T style={{ flex: 1, fontSize: 13.5, lineHeight: 22 }} color={colors.body}>
+        {text}
+      </T>
+      <T variant="label" color={colors.royal}>
+        {t('إنشاء حساب')}
+      </T>
+    </Pressable>
+  );
+}
+
 export default function VendorPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const store = useStore();
+  const privacy = usePrivacy();
   const vendor = store.getVendor(id);
   const { width } = useWindowDimensions();
   const wide = useWide();
@@ -113,7 +129,10 @@ export default function VendorPage() {
             <T variant="heading" style={{ fontSize: 17 }}>
               {t('مقاطع الفيديو')}
             </T>
-            {vendor.videoLinks.map((url) => (
+            {privacy.signedIn ? null : (
+              <SignUpPrompt text={t('سجّلوا مجانًا لمشاهدة مقاطع الفيديو وروابط مقدم الخدمة.')} />
+            )}
+            {(privacy.signedIn ? vendor.videoLinks : []).map((url) => (
               <Pressable key={url} onPress={() => Linking.openURL(url).catch(() => {})} style={styles.videoLink} accessibilityRole="link">
                 <Ionicons name={videoIcon(url)} size={22} color={colors.crimson} />
                 <T variant="label" weight="semibold" style={{ flex: 1 }} numberOfLines={1}>
@@ -137,7 +156,7 @@ export default function VendorPage() {
             </T>
           </Row>
           <T color={colors.body} style={{ fontSize: 14.5, lineHeight: 26 }}>
-            {vendor.policy}
+            {privacy.vendorText(vendor.policy, vendor.id)}
           </T>
         </Card>
         <T variant="caption" color={colors.textMuted} style={{ fontSize: 13, lineHeight: 21 }}>
@@ -151,7 +170,9 @@ export default function VendorPage() {
         <T color={colors.textMuted} style={{ fontSize: 14 }}>
           {t('صور من أعمال {0} رفعها العرسان. نراجع كل صورة قبل نشرها.', { 0: vendor.name })}
         </T>
-        {couplePhotos.length ? (
+        {!privacy.signedIn ? (
+          <SignUpPrompt text={t('صور العرسان تظهر لمن لديه حساب فقط، احترامًا لخصوصية من فيها.')} />
+        ) : couplePhotos.length ? (
           <Row gap={gap} style={{ flexWrap: 'wrap' }}>
             {couplePhotos.map((p) => (
               <View key={p.id} style={{ width: cell, height: cell, borderRadius: 12, overflow: 'hidden' }}>
@@ -237,7 +258,7 @@ export default function VendorPage() {
                 {vendor.priceOnRequest ? t('عند الطلب') : formatPrice(p.price, currency)}
               </T>
               <T color={colors.textMuted} style={{ fontSize: 14 }}>
-                {p.details}
+                {privacy.vendorText(p.details, vendor.id)}
               </T>
             </Card>
           );
@@ -343,7 +364,7 @@ export default function VendorPage() {
               </Row>
             </Row>
             <T color={colors.body} style={{ fontSize: 16, lineHeight: 32, maxWidth: 760 }}>
-              {vendor.about}
+              {privacy.vendorText(vendor.about, vendor.id)}
             </T>
             <Row gap={12} style={{ marginTop: 4 }}>
               <Fact label={t('يبدأ من')} value={fromPrice} />
@@ -460,7 +481,7 @@ export default function VendorPage() {
                   {t('({0} تقييم) · {1}', { 0: ar(count), 1: t(city?.name ?? '') })}
                 </T>
               </Row>
-              <T color={colors.body}>{vendor.about}</T>
+              <T color={colors.body}>{privacy.vendorText(vendor.about, vendor.id)}</T>
 
               <Row gap={10} style={{ marginTop: 4 }}>
                 <Fact label={t('يبدأ من')} value={fromPrice} />
@@ -547,6 +568,7 @@ const styles = StyleSheet.create({
   allPhotos: { position: 'absolute', bottom: 12, end: 12, backgroundColor: colors.surface, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 14 },
   pillBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 18, borderRadius: 22, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface },
   aside: { width: 360, backgroundColor: colors.surface, borderRadius: 24, borderWidth: 1, borderColor: colors.border, padding: 24, gap: 14, position: 'sticky' as 'relative', top: 24, shadowColor: '#231F1C', shadowOpacity: 0.07, shadowRadius: 30, shadowOffset: { width: 0, height: 10 } },
+  signup: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.royalSoft, borderRadius: 14, padding: 14 },
   note: { backgroundColor: colors.surfaceAlt, borderRadius: 14, padding: 12, alignItems: 'flex-start' },
   videoLink: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14 },
   chatBtn: { width: 52, height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: colors.primary, alignItems: 'center', justifyContent: 'center' },

@@ -11,12 +11,14 @@ import { useArticles } from '../../lib/allArticles';
 import { getLang, t } from '../../lib/i18n';
 import { useWide } from '../../lib/layout';
 import { useStore } from '../../state/AppStore';
+import { usePrivacy } from '../../lib/privacy';
 import { colors, fonts } from '../../theme';
 
 export default function ArticlePage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const wide = useWide();
   const { session } = useStore();
+  const privacy = usePrivacy();
   const a = useArticles().find((x) => x.id === id);
   const lang = getLang();
   if (!a) return <Empty icon="newspaper-outline" title={t('المقال غير موجود')} />;
@@ -38,7 +40,7 @@ export default function ArticlePage() {
       <View style={{ height: 1, backgroundColor: colors.gold, width: 80 }} />
       {a.body.map((p, i) => (
         <T key={i} color={colors.text} style={{ fontSize: 16.5, lineHeight: 31 }}>
-          {p[lang]}
+          {privacy.publicText(p[lang])}
         </T>
       ))}
       {session ? null : (

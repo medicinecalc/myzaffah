@@ -141,8 +141,8 @@ const INITIAL: State = {
 };
 
 // Phone numbers, WhatsApp links, emails or social handles shared before a booking
-// break the vendor agreement, so they are masked and flagged for review.
-const CONTACT_PATTERN = /(\+?[0-9٠-٩][0-9٠-٩\s-]{6,}[0-9٠-٩])|(wa\.me|whatsapp|واتس|واتساب)|(\S+@\S+\.\S+)|(@[A-Za-z0-9_.]{3,})|(snap|سناب|instagram|انستقرام)/i;
+// break the vendor agreement, so they are masked and flagged for review. Web links are hidden too.
+const CONTACT_PATTERN = /(\+?[0-9٠-٩][0-9٠-٩\s-]{6,}[0-9٠-٩])|(wa\.me|whatsapp|واتس|واتساب)|(\S+@\S+\.\S+)|(@[A-Za-z0-9_.]{3,})|(snap|سناب|instagram|انستقرام)|(https?:\/\/\S+|www\.\S+|\b[a-z0-9-]+\.(?:com|net|org|sa|ae|jo|iq|kw|qa|bh|om|lb|me|co)\b\S*)/i;
 
 export function maskContacts(text: string): { text: string; flagged: boolean } {
   if (!CONTACT_PATTERN.test(text)) return { text, flagged: false };

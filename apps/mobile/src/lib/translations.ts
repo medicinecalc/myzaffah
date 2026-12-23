@@ -901,6 +901,9 @@ export const EN: Record<string, string> = {
   "مبارك لكل الحاصلين على الدانة، وشكرًا لكل العرسان الذين كتبوا تقييماتهم.": "Congratulations to every honoree, and thank you to every couple who wrote a review.",
   "من العرسان": "From couples",
   "الإلغاء": "Cancellation",
+  "سجّلوا مجانًا لمشاهدة مقاطع الفيديو وروابط مقدم الخدمة.": "Sign up free to watch videos and see the vendor's links.",
+  "صور العرسان تظهر لمن لديه حساب فقط، احترامًا لخصوصية من فيها.": "Couples' photos are shown only to people with an account, out of respect for those in them.",
+  "إنشاء حساب": "Sign up",
 };
 
 export const FR: Record<string, string> = {
@@ -1803,4 +1806,7 @@ export const FR: Record<string, string> = {
   "مبارك لكل الحاصلين على الدانة، وشكرًا لكل العرسان الذين كتبوا تقييماتهم.": "Félicitations à tous les lauréats, et merci à tous les mariés qui ont laissé un avis.",
   "من العرسان": "Des mariés",
   "الإلغاء": "Annulation",
+  "سجّلوا مجانًا لمشاهدة مقاطع الفيديو وروابط مقدم الخدمة.": "Inscrivez-vous gratuitement pour voir les vidéos et les liens du prestataire.",
+  "صور العرسان تظهر لمن لديه حساب فقط، احترامًا لخصوصية من فيها.": "Les photos des mariés ne sont visibles qu'avec un compte, par respect pour les personnes qui y figurent.",
+  "إنشاء حساب": "Créer un compte",
 };
