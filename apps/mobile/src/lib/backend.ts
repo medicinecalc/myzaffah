@@ -9,10 +9,17 @@ import { Platform } from 'react-native';
  * They can also come from EXPO_PUBLIC_SUPABASE_URL / EXPO_PUBLIC_SUPABASE_KEY at build time.
  * While they are empty, the app keeps everything on the device as before.
  */
-export const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || '';
-export const SUPABASE_PUBLISHABLE_KEY = process.env.EXPO_PUBLIC_SUPABASE_KEY || '';
+export const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://hrrnrrkmnhqrljkhbymb.supabase.co';
+export const SUPABASE_PUBLISHABLE_KEY = process.env.EXPO_PUBLIC_SUPABASE_KEY || 'sb_publishable_z_Q7A7aYoc9hLC84-f-Lmw_9toHIIyq';
 
 export const backendEnabled = !!SUPABASE_URL && !!SUPABASE_PUBLISHABLE_KEY;
+
+/**
+ * Real sign-in (step 2) switches on separately, once the database setup has been run and the
+ * email templates send a 6-digit code. Until then sign-in stays on the device.
+ */
+const SIGN_IN_ON = false;
+export const serverSignIn = backendEnabled && (SIGN_IN_ON || process.env.EXPO_PUBLIC_SERVER_SIGN_IN === '1');
 
 export const supabase: SupabaseClient | null = backendEnabled
   ? createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {

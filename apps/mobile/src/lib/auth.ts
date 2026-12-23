@@ -1,5 +1,5 @@
 import type { Admin } from '../data/admin';
-import { backendEnabled, supabase } from './backend';
+import { serverSignIn, supabase } from './backend';
 
 /**
  * Real sign-in once the server is connected: Supabase emails a 6-digit code and checks it.
@@ -18,7 +18,7 @@ export async function verifyEmailCode(email: string, code: string): Promise<stri
 }
 
 export async function serverSignOut() {
-  if (supabase) await supabase.auth.signOut().catch(() => {});
+  if (supabase && serverSignIn) await supabase.auth.signOut().catch(() => {});
 }
 
 /** Saves who signed in (couple or vendor) to the server's account list. */
@@ -58,9 +58,10 @@ export async function removeServerAdmin(email: string): Promise<string | null> {
 
 /** True when the server holds a signed-in session (used to drop a stale local sign-in). */
 export async function hasServerSession(): Promise<boolean> {
-  if (!supabase) return true;
+  if (!supabase || !serverSignIn) return true;
   const { data } = await supabase.auth.getSession();
   return !!data.session;
 }
 
-export { backendEnabled };
+/** True when sign-in goes through the server. */
+export const backendEnabled = serverSignIn;
