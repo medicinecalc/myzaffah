@@ -8,6 +8,7 @@ import { useStore } from '../state/AppStore';
 import { colors } from '../theme';
 import { LogoMark } from './Logo';
 import { OtpLogin } from './OtpLogin';
+import { backendEnabled, loadServerAdmins, serverIsAdmin, serverSignOut } from '../lib/auth';
 import { Header, T } from './ui';
 
 /**
@@ -31,7 +32,21 @@ export function AdminGate({ children }: { children: ReactNode }) {
         </View>
         <OtpLogin
           cta={t('دخول')}
-          onVerified={(contact) => {
+          onVerified={async (contact) => {
+            if (backendEnabled) {
+              // The server checks the verified email against the admin list.
+              if (!(await serverIsAdmin())) {
+                await serverSignOut();
+                setError(true);
+                return;
+              }
+              const list = (await loadServerAdmins()) ?? [];
+              const me = list.find((a) => a.contact === contact.trim().toLowerCase());
+              store.replaceAdmins(list);
+              if (me) store.signInAdmin(me.id, me.contact);
+              else setError(true);
+              return;
+            }
             const admin = store.admins.find((a) => a.contact.toLowerCase() === contact.trim().toLowerCase());
             if (!admin) {
               setError(true);
@@ -45,9 +60,11 @@ export function AdminGate({ children }: { children: ReactNode }) {
             {t('هذا الحساب ليس في قائمة المشرفين.')}
           </T>
         ) : null}
-        <T variant="caption" center color={colors.textMuted}>
-          {t('نسخة تجريبية: استخدموا owner@myzaffah.com')}
-        </T>
+        {backendEnabled ? null : (
+          <T variant="caption" center color={colors.textMuted}>
+            {t('نسخة تجريبية: استخدموا owner@myzaffah.com')}
+          </T>
+        )}
       </ScrollView>
     </SafeAreaView>
   );

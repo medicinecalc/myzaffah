@@ -12,6 +12,7 @@ import { SAMPLE_GUESTS, type Household } from '../data/guests';
 import { SAMPLE_REVIEWS, VENDORS, type MediaItem, type Package, type Review, type Vendor } from '../data/vendors';
 import { SAMPLE_CHATS, SAMPLE_THREADS, threadKey, type LeadStatus, type QuoteRequest, type ThreadInfo } from '../data/leads';
 import { contactKey } from '../lib/contact';
+import { addServerAdmin, backendEnabled, hasServerSession, removeServerAdmin, saveProfile, serverSignOut } from '../lib/auth';
 
 export type Session =
   | { kind: 'couple'; name: string; contact: string; phone?: string; email?: string }
@@ -208,6 +209,8 @@ type Store = State & {
   isFounding: (vendorId: string) => boolean;
   setFounding: (vendorId: string, on: boolean) => void;
   signInAdmin: (adminId: string, contact: string) => void;
+  /** The admin list as the server has it. */
+  replaceAdmins: (admins: Admin[]) => void;
   addAdmin: (name: string, contact: string) => void;
   removeAdmin: (id: string) => void;
   announceHonors: (year: number) => void;
@@ -297,7 +300,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         if (raw) setState({ ...INITIAL, ...JSON.parse(raw) });
       })
       .catch(() => {})
-      .finally(() => {
+      .finally(async () => {
+        // With the server connected, a sign-in saved on this device only counts while the server session is alive.
+        if (backendEnabled && !(await hasServerSession())) setState((s) => (s.session ? { ...s, session: null } : s));
         loaded.current = true;
         setReady(true);
       });
@@ -383,8 +388,12 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         patch((s) => ({ honors: { ...s.honors, [vendorId]: [...new Set([...(s.honors[vendorId] ?? []), year])] } })),
       revokeHonor: (vendorId, year) =>
         patch((s) => ({ honors: { ...s.honors, [vendorId]: (s.honors[vendorId] ?? []).filter((y) => y !== year) } })),
-      signInCouple: (name, contact, extra) => patch(() => ({ session: { kind: 'couple', name, contact, ...extra } })),
+      signInCouple: (name, contact, extra) => {
+        if (backendEnabled) saveProfile('couple', name, extra?.phone).catch(() => {});
+        patch(() => ({ session: { kind: 'couple', name, contact, ...extra } }));
+      },
       signInAdmin: (adminId, contact) => patch(() => ({ session: { kind: 'admin', adminId, contact } })),
+      replaceAdmins: (admins) => patch(() => ({ admins })),
       hasBooking,
       sendOffer: (vendorId, o, coupleKey = 'me') =>
         patch((s) => {
@@ -519,12 +528,22 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       setFounding: (vendorId, on) => patch((s) => ({ founding: { ...s.founding, [vendorId]: on } })),
       addAdmin: (name, contact) =>
         patch((s) => ({ admins: [...s.admins, { id: `ad-${Date.now()}`, name, contact, role: 'admin', addedAt: new Date().toISOString().slice(0, 10) }] })),
-      removeAdmin: (id) => patch((s) => ({ admins: s.admins.filter((a) => a.id !== id || a.role === 'owner') })),
+      removeAdmin: (id) => {
+        const gone = state.admins.find((a) => a.id === id);
+        if (backendEnabled && gone && gone.role !== 'owner') removeServerAdmin(gone.contact).catch(() => {});
+        patch((s) => ({ admins: s.admins.filter((a) => a.id !== id || a.role === 'owner') }));
+      },
       announceHonors: (year) => patch((s) => ({ announced: s.announced.includes(year) ? s.announced : [...s.announced, year] })),
       publishArticle: (a) => patch((s) => ({ customArticles: [a, ...s.customArticles] })),
       toggleExtra: (id) => patch((s) => ({ extras: s.extras.includes(id) ? s.extras.filter((x) => x !== id) : [...s.extras, id] })),
-      signInVendor: (vendorId, contact) => patch(() => ({ session: { kind: 'vendor', vendorId, contact } })),
-      signOut: () => patch(() => ({ session: null })),
+      signInVendor: (vendorId, contact) => {
+        if (backendEnabled) saveProfile('vendor', vendorId).catch(() => {});
+        patch(() => ({ session: { kind: 'vendor', vendorId, contact } }));
+      },
+      signOut: () => {
+        serverSignOut();
+        patch(() => ({ session: null }));
+      },
       deleteAccount: () => patch((s) => ({ ...INITIAL, language: s.language, region: s.region, currency: s.currency, session: null })),
       // Picking a country also switches to that country's currency; the person can change it after.
       setRegion: (region) => patch(() => ({ region, cityId: null, currency: regionById(region).currency })),

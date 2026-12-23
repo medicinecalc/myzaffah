@@ -1017,6 +1017,13 @@ export const EN: Record<string, string> = {
   "تعذر الوصول إلى الخادم": "Can't reach the server",
   "كل البيانات محفوظة في هذا المتصفح حتى يُربط الخادم.": "Everything is saved in this browser until the server is connected.",
   "إعادة الفحص": "Check again",
+  "انتظروا دقيقة ثم اطلبوا رمزًا جديدًا.": "Please wait a minute, then ask for a new code.",
+  "تعذر إرسال الرمز. تأكدوا من البريد وحاولوا مرة أخرى.": "We couldn't send the code. Check the email and try again.",
+  "الرمز غير صحيح أو انتهت صلاحيته.": "That code is wrong or has expired.",
+  "إعادة إرسال الرمز": "Send the code again",
+  "نرسل رمز الدخول إلى بريدكم. الدخول برقم الجوال قريبًا.": "We'll email you a sign-in code. Phone sign-in is coming soon.",
+  "هذا البريد في القائمة بالفعل.": "That email is already on the list.",
+  "تعذر الحفظ على الخادم. حاولوا مرة أخرى.": "Couldn't save to the server. Please try again.",
 };
 
 export const FR: Record<string, string> = {
@@ -2035,4 +2042,11 @@ export const FR: Record<string, string> = {
   "تعذر الوصول إلى الخادم": "Impossible de joindre le serveur",
   "كل البيانات محفوظة في هذا المتصفح حتى يُربط الخادم.": "Tout est enregistré dans ce navigateur jusqu'à la connexion du serveur.",
   "إعادة الفحص": "Vérifier à nouveau",
+  "انتظروا دقيقة ثم اطلبوا رمزًا جديدًا.": "Patientez une minute, puis demandez un nouveau code.",
+  "تعذر إرسال الرمز. تأكدوا من البريد وحاولوا مرة أخرى.": "Impossible d'envoyer le code. Vérifiez l'e-mail et réessayez.",
+  "الرمز غير صحيح أو انتهت صلاحيته.": "Ce code est incorrect ou a expiré.",
+  "إعادة إرسال الرمز": "Renvoyer le code",
+  "نرسل رمز الدخول إلى بريدكم. الدخول برقم الجوال قريبًا.": "Nous vous envoyons un code par e-mail. La connexion par téléphone arrive bientôt.",
+  "هذا البريد في القائمة بالفعل.": "Cet e-mail est déjà dans la liste.",
+  "تعذر الحفظ على الخادم. حاولوا مرة أخرى.": "Échec de l'enregistrement sur le serveur. Réessayez.",
 };

@@ -6,10 +6,11 @@ import { Platform } from 'react-native';
  * The myzaffah back end (a Supabase project).
  * Both values are public by design: the publishable key only reaches what the database's
  * row level security rules allow. Never put the secret key (sb_secret_…) in the app.
+ * They can also come from EXPO_PUBLIC_SUPABASE_URL / EXPO_PUBLIC_SUPABASE_KEY at build time.
  * While they are empty, the app keeps everything on the device as before.
  */
-export const SUPABASE_URL = '';
-export const SUPABASE_PUBLISHABLE_KEY = '';
+export const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || '';
+export const SUPABASE_PUBLISHABLE_KEY = process.env.EXPO_PUBLIC_SUPABASE_KEY || '';
 
 export const backendEnabled = !!SUPABASE_URL && !!SUPABASE_PUBLISHABLE_KEY;
 

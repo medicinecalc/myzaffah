@@ -13,6 +13,7 @@ import { categoryById } from '../../data/categories';
 import { REGIONS, citiesIn, cityById, currencyOfCity, type RegionId } from '../../data/regions';
 import { ar, formatPrice } from '../../lib/format';
 import { honorYear } from '../../lib/honors';
+import { addServerAdmin, backendEnabled, loadServerAdmins } from '../../lib/auth';
 import { getLang, t } from '../../lib/i18n';
 import { useWide } from '../../lib/layout';
 import { useStore } from '../../state/AppStore';
@@ -553,6 +554,8 @@ function Admins() {
   const owner = me?.role === 'owner';
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
+  const [addError, setAddError] = useState<string | null>(null);
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.trim());
   return (
     <Section title={t('المشرفون')} sub={t('المالك وحده يضيف المشرفين ويزيلهم.')}>
       <Card style={{ gap: 0, paddingVertical: 4 }}>
@@ -580,12 +583,31 @@ function Admins() {
         <Card style={{ gap: 10 }}>
           <T variant="heading">{t('إضافة مشرف')}</T>
           <Field label={t('الاسم')} value={name} onChangeText={setName} />
-          <Field label={t('الجوال أو البريد الإلكتروني')} value={contact} onChangeText={setContact} autoCapitalize="none" />
+          <Field
+            label={backendEnabled ? t('البريد الإلكتروني') : t('الجوال أو البريد الإلكتروني')}
+            value={contact}
+            onChangeText={setContact}
+            autoCapitalize="none"
+          />
+          {addError ? <T color={colors.crimson}>{addError}</T> : null}
           <Button
             title={t('إضافة')}
             icon="person-add-outline"
-            disabled={!name.trim() || contact.trim().length < 6}
-            onPress={() => {
+            disabled={!name.trim() || (backendEnabled ? !emailOk : contact.trim().length < 6)}
+            onPress={async () => {
+              setAddError(null);
+              if (backendEnabled) {
+                const err = await addServerAdmin(name, contact);
+                if (err) {
+                  setAddError(/duplicate/i.test(err) ? t('هذا البريد في القائمة بالفعل.') : t('تعذر الحفظ على الخادم. حاولوا مرة أخرى.'));
+                  return;
+                }
+                const list = await loadServerAdmins();
+                if (list) store.replaceAdmins(list);
+                setName('');
+                setContact('');
+                return;
+              }
               store.addAdmin(name.trim(), contact.trim());
               setName('');
               setContact('');
