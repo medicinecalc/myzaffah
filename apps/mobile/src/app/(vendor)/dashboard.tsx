@@ -8,7 +8,8 @@ import { Button, Card, Photo, Row, Screen, SectionHeader, T } from '../../compon
 import { categoryById } from '../../data/categories';
 import { SAMPLE_LEADS } from '../../data/leads';
 import { ar, formatRating } from '../../lib/format';
-import { FREE_BOOKINGS, useStore } from '../../state/AppStore';
+import { useStore } from '../../state/AppStore';
+import { FREE_DAYS, YEAR_DAYS, vendorPricing } from '../../lib/pricing';
 import { Pearl } from '../../components/Pearl';
 import { HONOR_MIN_RATING, HONOR_MIN_REVIEWS, honorYear, isEligible } from '../../lib/honors';
 import { colors, fonts, radius } from '../../theme';
@@ -18,8 +19,7 @@ export default function VendorDashboard() {
   if (session?.kind !== 'vendor') return null;
   const vendor = getVendor(session.vendorId)!;
   const cat = categoryById(vendor.categoryId);
-  const used = bookings[vendor.id] ?? 0;
-  const left = Math.max(0, FREE_BOOKINGS - used);
+  const plan = vendorPricing(vendor.joined);
   const { rating, count } = ratingFor(vendor.id);
   const year = honorYear();
   const honored = honorsFor(vendor.id).includes(year);
@@ -53,13 +53,22 @@ export default function VendorDashboard() {
 
       <View style={{ paddingHorizontal: 20, marginTop: -44, gap: 22 }}>
         <Card raised style={{ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 18 }}>
-          <Ring value={used} max={FREE_BOOKINGS} label={ar(used)} sub={t('من {0}', { 0: ar(FREE_BOOKINGS) })} />
+          <Ring
+            value={plan.stage === 'free' ? plan.elapsed : plan.stage === 'intro' ? plan.elapsed - FREE_DAYS : 1}
+            max={plan.stage === 'free' ? FREE_DAYS : plan.stage === 'intro' ? YEAR_DAYS - FREE_DAYS : 1}
+            label={plan.stage === 'full' ? '✓' : ar(plan.daysLeft)}
+            sub={plan.stage === 'full' ? t('السعر الكامل') : t('يومًا متبقية')}
+          />
           <View style={{ flex: 1, gap: 4 }}>
-            <T variant="heading">{t('الحجوزات المجانية')}</T>
+            <T variant="heading">
+              {plan.stage === 'free' ? t('الفترة المجانية') : plan.stage === 'intro' ? t('السعر التمهيدي') : t('الاشتراك الكامل')}
+            </T>
             <T color={colors.textMuted} style={{ fontSize: 13.5, lineHeight: 22 }}>
-              {left > 0
-                ? t('باقي لكم {0} حجوزات مجانية عبر التطبيق، بعدها يبدأ الاشتراك الشهري.', { 0: ar(left) })
-                : t('انتهت الحجوزات المجانية. فعّلوا الاشتراك لتستمر صفحتكم في الظهور.')}
+              {plan.stage === 'free'
+                ? t('باقي {0} يومًا من فترتكم المجانية (١٨٠ يومًا من قبول طلبكم). بعدها رسم شهري رمزي حتى نهاية سنتكم الأولى.', { 0: ar(plan.daysLeft) })
+                : plan.stage === 'intro'
+                  ? t('انتهت الأيام المجانية، وتدفعون الآن رسمًا شهريًا رمزيًا. بعد {0} يومًا تكتمل سنتكم الأولى ويبدأ السعر الكامل.', { 0: ar(plan.daysLeft) })
+                  : t('اكتملت سنتكم الأولى، ويُطبَّق الآن السعر الشهري الكامل. لا عمولة على الحجوزات.')}
             </T>
           </View>
         </Card>

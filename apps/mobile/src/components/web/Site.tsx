@@ -104,7 +104,7 @@ export function SiteHeader() {
       <View style={{ backgroundColor: colors.primary }}>
         <Wrap style={styles.topBar}>
           <T variant="caption" color="#E6EEEA" style={{ fontSize: 13 }}>
-            {isVendor ? t('أول ٢٠ حجزًا مجانًا، ثم اشتراك شهري بلا عمولة') : t('تصفح مقدمي الخدمات مجاني دائمًا')}
+            {isVendor ? t('١٨٠ يومًا مجانًا، ثم رسم رمزي حتى نهاية السنة الأولى، بلا عمولة') : t('تصفح مقدمي الخدمات مجاني دائمًا')}
           </T>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
             <PrefsBar dark />

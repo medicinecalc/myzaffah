@@ -139,9 +139,9 @@ export const LEGAL: LegalDoc[] = [
       {
         h: { ar: 'الرسوم', en: 'Fees', fr: 'Frais' },
         p: {
-          ar: 'التسجيل مجاني خلال فترة الإطلاق، وأول ٢٠ حجزًا عبر التطبيق مجانًا. بعد ذلك يبدأ اشتراك شهري نعلن تفاصيله قبل تطبيقه بثلاثين يومًا على الأقل.',
-          en: 'Joining is free during the launch, and your first 20 bookings through the app are free. After that a monthly subscription starts; we will announce its details at least 30 days before it applies.',
-          fr: "L'inscription est gratuite pendant le lancement, et vos 20 premières réservations via l'application sont gratuites. Ensuite, un abonnement mensuel s'applique ; nous en annoncerons les détails au moins 30 jours à l'avance.",
+          ar: 'تبدأ المدة من يوم قبول طلبكم: أول ١٨٠ يومًا مجانًا، ثم رسم شهري رمزي حتى نهاية السنة الأولى، ثم السعر الشهري الكامل من بداية السنة الثانية. لا عمولة على الحجوزات. نعلن المبالغ قبل تطبيقها بثلاثين يومًا على الأقل.',
+          en: 'The clock starts on the day your application is approved: the first 180 days are free, then a small flat monthly fee applies until the end of your first year, then the full monthly price from the start of your second year. We take no commission on bookings. We will announce the amounts at least 30 days before they apply.',
+          fr: "La période commence le jour où votre demande est approuvée : les 180 premiers jours sont gratuits, puis des frais mensuels modestes s'appliquent jusqu'à la fin de votre première année, puis le prix mensuel complet à partir de la deuxième année. Nous ne prenons aucune commission sur les réservations. Nous annoncerons les montants au moins 30 jours avant leur application.",
         },
       },
       {

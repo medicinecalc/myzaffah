@@ -22,7 +22,7 @@ export default function VendorLogin() {
       <Card style={{ backgroundColor: colors.goldSoft, borderColor: colors.goldSoft }}>
         <T variant="heading">{t('ليس لديكم حساب؟')}</T>
         <T color={colors.body} style={{ fontSize: 14 }}>
-          {t('قدّموا طلب انضمام، وبعد مراجعة السجل التجاري وصور أعمالكم تظهر صفحتكم للعرسان. أول ٢٠ حجزًا عبر التطبيق مجانًا.')}
+          {t('قدّموا طلب انضمام، وبعد مراجعة السجل التجاري وصور أعمالكم تظهر صفحتكم للعرسان. أول ١٨٠ يومًا مجانًا.')}
         </T>
         <Button title={t('تقديم طلب انضمام')} kind="outline" icon="document-text-outline" onPress={() => router.push('/auth/vendor-apply')} />
       </Card>

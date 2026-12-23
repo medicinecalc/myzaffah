@@ -7,8 +7,9 @@ import { PrefsBar } from '../../components/PrefsBar';
 import { Button, Card, PageTitle, Row, Screen, T, Tag } from '../../components/ui';
 import { categoryById } from '../../data/categories';
 import { cityById } from '../../data/regions';
-import { ar } from '../../lib/format';
-import { FREE_BOOKINGS, useStore } from '../../state/AppStore';
+import { ar, formatGregorian } from '../../lib/format';
+import { vendorPricing } from '../../lib/pricing';
+import { useStore } from '../../state/AppStore';
 import { colors, fonts } from '../../theme';
 
 const RADIUS_OPTIONS = [10, 25, 50, 100, 200];
@@ -20,7 +21,7 @@ export default function VendorAccount() {
   if (!vendor || session?.kind !== 'vendor') return null;
   const cat = categoryById(vendor.categoryId);
   const city = cityById(vendor.cityId);
-  const used = bookings[vendor.id] ?? 0;
+  const plan = vendorPricing(vendor.joined);
 
   return (
     <Screen>
@@ -66,10 +67,28 @@ export default function VendorAccount() {
       <Card style={{ gap: 8 }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <T variant="heading">{t('الاشتراك')}</T>
-          <Tag label={used < FREE_BOOKINGS ? t('الفترة المجانية') : t('اشتراك شهري')} tone="gold" />
+          <Tag label={plan.stage === 'free' ? t('الفترة المجانية') : plan.stage === 'intro' ? t('السعر التمهيدي') : t('الاشتراك الكامل')} tone="gold" />
         </Row>
-        <T color={colors.body} style={{ fontSize: 14 }}>
-          {t('أول {0} حجزًا عبر التطبيق مجانًا. استخدمتم {1} حتى الآن، وبعدها يبدأ الاشتراك الشهري فقط.', { 0: ar(FREE_BOOKINGS), 1: ar(used) })}
+        {[
+          { stage: 'free', title: t('مجانًا لمدة ١٨٠ يومًا'), hint: t('حتى {0}', { 0: formatGregorian(plan.freeEnds) }) },
+          { stage: 'intro', title: t('رسم شهري رمزي حتى نهاية السنة الأولى'), hint: t('حتى {0}', { 0: formatGregorian(plan.introEnds) }) },
+          { stage: 'full', title: t('السعر الشهري الكامل'), hint: t('من السنة الثانية') },
+        ].map((s) => {
+          const on = s.stage === plan.stage;
+          return (
+            <Row key={s.stage} gap={10}>
+              <Ionicons name={on ? 'radio-button-on' : 'ellipse-outline'} size={18} color={on ? colors.primary : colors.textMuted} />
+              <T style={{ flex: 1, fontSize: 14, fontFamily: on ? fonts.semibold : fonts.regular }} color={on ? colors.text : colors.textMuted}>
+                {s.title}
+              </T>
+              <T variant="caption" color={colors.textMuted}>
+                {s.hint}
+              </T>
+            </Row>
+          );
+        })}
+        <T variant="caption" color={colors.textMuted}>
+          {t('تبدأ المدة من يوم قبول طلبكم. لا عمولة على الحجوزات، ونعلن المبالغ قبل تطبيقها بثلاثين يومًا على الأقل.')}
         </T>
       </Card>
 

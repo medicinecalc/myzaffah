@@ -189,7 +189,7 @@ export function DesktopHome() {
             <View style={{ flex: 1, minWidth: 320, gap: 6 }}>
               <T style={{ fontFamily: fonts.display, fontSize: 30, lineHeight: 42 }}>{t('هل أنت مقدم خدمة أفراح؟')}</T>
               <T color={colors.body} style={{ fontSize: 16, lineHeight: 30 }}>
-                {t('قدّم طلبك مع رخصتك وصور نشاطك. التسجيل مجاني في فترة الإطلاق، وأول ٢٠ حجزًا مجانًا، ثم اشتراك شهري بسيط بلا عمولة.')}
+                {t('قدّم طلبك مع رخصتك وصور نشاطك. أول ١٨٠ يومًا من قبول طلبك مجانًا، ثم رسم شهري رمزي حتى نهاية السنة الأولى، ثم السعر الكامل. بلا عمولة على الحجوزات.')}
               </T>
             </View>
             <Pressable onPress={() => router.push('/auth/vendor-apply')} style={[styles.pillBtn, { backgroundColor: colors.gold }]} accessibilityRole="link">

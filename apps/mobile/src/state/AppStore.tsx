@@ -150,7 +150,6 @@ export function maskContacts(text: string): { text: string; flagged: boolean } {
   return { text: text.replace(global, '•••'), flagged: true };
 }
 
-export const FREE_BOOKINGS = 20;
 
 // v2: bookings, admin area and planning tools changed the saved shape, so older saved data is not reused.
 const STORAGE_KEY = 'myzaffah-state-v2';
