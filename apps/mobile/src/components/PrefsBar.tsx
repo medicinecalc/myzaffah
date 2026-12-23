@@ -25,11 +25,18 @@ export function PrefsBar({ dark, location = true }: { dark?: boolean; location?:
   const langLabel = language === 'ar' ? 'English' : 'العربية';
   const langBtn = useRef<{ measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void }>(null);
   const [anchor, setAnchor] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  // Open the menu straight away, then place it under the button once its position is known.
+  // If the position can't be read, the menu still opens near the top of the screen.
   const openLang = () => {
-    langBtn.current?.measureInWindow((x: number, y: number, w: number, h: number) => {
-      setAnchor({ x, y, w, h });
-      setOpen('lang');
-    });
+    setAnchor(null);
+    setOpen('lang');
+    try {
+      langBtn.current?.measureInWindow((x: number, y: number, w: number, h: number) => {
+        if ([x, y, w, h].every(Number.isFinite) && w > 0) setAnchor({ x, y, w, h });
+      });
+    } catch {
+      // keep the fallback position
+    }
   };
 
   return (
@@ -57,7 +64,7 @@ export function PrefsBar({ dark, location = true }: { dark?: boolean; location?:
               styles.menu,
               anchor
                 ? { top: anchor.y + anchor.h + 6, left: Math.max(8, Math.min(anchor.x + anchor.w - MENU_W, anchor.x)) }
-                : { top: 60, alignSelf: 'center' },
+                : { top: 60, left: '50%', marginLeft: -MENU_W / 2 },
             ]}
           >
             {LANGUAGES.map((l) => {

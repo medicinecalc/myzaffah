@@ -44,7 +44,7 @@ npx expo start        # then press w for web, or scan the QR code with Expo Go
 npm run typecheck
 ```
 
-To update the browser version: `npx expo export --platform web`, copy `dist/index.html` to `dist/404.html`, add an empty `dist/.nojekyll`, and push `dist` to the `gh-pages` branch.
+To update the browser version: `npx expo export --platform web`, then `python3 scripts/add-version-check.py` (it writes `dist/404.html`, `dist/.nojekyll` and `dist/version.json`, and makes returning visitors pick up a new build without a manual refresh), and push `dist` to the `gh-pages` branch.
 
 Right-to-left is forced on iOS and Android through `app.json` (`expo-localization` with `forcesRTL`). On a first launch on a device, close and reopen the app once so the right-to-left layout takes effect.
 
