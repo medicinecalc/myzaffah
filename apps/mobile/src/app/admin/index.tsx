@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AdminGate } from '../../components/AdminGate';
 import { bookingDate } from '../../components/BookingCard';
@@ -11,7 +11,6 @@ import { LICENCE_KINDS, type VendorApplication } from '../../data/admin';
 import { PROBLEM_REASONS } from '../../data/bookings';
 import { categoryById } from '../../data/categories';
 import { REGIONS, citiesIn, cityById, currencyOfCity, type RegionId } from '../../data/regions';
-import { VENDORS } from '../../data/vendors';
 import { ar, formatPrice } from '../../lib/format';
 import { honorYear } from '../../lib/honors';
 import { getLang, t } from '../../lib/i18n';
@@ -19,7 +18,7 @@ import { useWide } from '../../lib/layout';
 import { useStore } from '../../state/AppStore';
 import { colors, fonts, radius } from '../../theme';
 
-type Section = 'apps' | 'disputes' | 'reviews' | 'dana' | 'founding' | 'articles' | 'admins';
+type Section = 'apps' | 'photos' | 'disputes' | 'reviews' | 'dana' | 'founding' | 'articles' | 'admins';
 
 const FOUNDING_MAX = 20;
 
@@ -42,9 +41,13 @@ function Admin() {
   const pendingApps = store.applications.filter((a) => a.status === 'pending').length;
   const disputes = store.bookingList.filter((b) => b.problem?.status === 'with_admin').length + store.reviews.filter((r) => r.dispute === 'under_review').length;
   const imports = store.importedReviews.filter((r) => r.status === 'pending').length;
+  const photos =
+    Object.values(store.vendorEdits).reduce((n, e) => n + (e.uploads ?? []).filter((u) => u.status === 'pending').length, 0) +
+    store.couplePhotos.filter((p) => p.status === 'pending').length;
 
   const NAV: { id: Section; label: string; icon: IconName; count?: number }[] = [
     { id: 'apps', label: 'طلبات الانضمام', icon: 'document-text-outline', count: pendingApps },
+    { id: 'photos', label: 'الصور', icon: 'images-outline', count: photos },
     { id: 'disputes', label: 'البلاغات والنزاعات', icon: 'alert-circle-outline', count: disputes },
     { id: 'reviews', label: 'التقييمات المستوردة', icon: 'chatbox-ellipses-outline', count: imports },
     { id: 'dana', label: 'الدانة', icon: 'sparkles-outline' },
@@ -81,6 +84,7 @@ function Admin() {
   const body = (
     <View style={{ gap: 16, flex: 1, minWidth: 0 }}>
       {sec === 'apps' ? <Applications /> : null}
+      {sec === 'photos' ? <Photos /> : null}
       {sec === 'disputes' ? <Disputes /> : null}
       {sec === 'reviews' ? <Imports /> : null}
       {sec === 'dana' ? <Dana /> : null}
@@ -207,6 +211,14 @@ function Applications() {
             <T color={colors.body} style={{ fontSize: 14 }}>
               {a.short}
             </T>
+            {a.photos?.length ? (
+              <Row gap={6} style={{ flexWrap: 'wrap' }}>
+                {a.photos.map((u, i) => (
+                  <Image key={i} source={{ uri: u }} style={{ width: 64, height: 64, borderRadius: 8 }} />
+                ))}
+              </Row>
+            ) : null}
+            {a.reply ? <KV k={t('رد مقدم الخدمة')} v={a.reply} /> : null}
             {problems.length ? (
               <View style={styles.warn}>
                 <Ionicons name="warning-outline" size={16} color={colors.crimson} />
@@ -223,6 +235,9 @@ function Applications() {
               </View>
             )}
             {a.note ? <KV k={t('ملاحظة')} v={a.note} /> : null}
+            {a.vendorId ? (
+              <Button title={t('عرض صفحته')} kind="ghost" small icon="open-outline" onPress={() => router.push(`/vendor/${a.vendorId}`)} />
+            ) : null}
             {a.status === 'pending' || a.status === 'more_info' ? (
               <>
                 <Field value={notes[a.id] ?? ''} onChangeText={(x) => setNotes({ ...notes, [a.id]: x })} placeholder={t('ملاحظة لمقدم الخدمة (اختياري)')} />
@@ -236,6 +251,60 @@ function Applications() {
           </Card>
         );
       })}
+    </Section>
+  );
+}
+
+/* ---------- Photos waiting for review ---------- */
+
+function Photos() {
+  const store = useStore();
+  const vendorUploads = Object.entries(store.vendorEdits).flatMap(([vendorId, e]) =>
+    (e.uploads ?? []).filter((u) => u.status === 'pending').map((u) => ({ vendorId, u })),
+  );
+  const fromCouples = store.couplePhotos.filter((p) => p.status === 'pending');
+  return (
+    <Section title={t('الصور')} sub={t('تظهر الصور للعرسان بعد موافقتكم. ارفضوا أي صورة يظهر فيها أشخاص دون موافقتهم، أو منقولة من غير صاحبها.')}>
+      {vendorUploads.length + fromCouples.length === 0 ? <T color={colors.textMuted}>{t('لا توجد صور بانتظار المراجعة.')}</T> : null}
+      {vendorUploads.map(({ vendorId, u }) => (
+        <Card key={u.id} style={{ gap: 8 }}>
+          <Row gap={12} style={{ alignItems: 'flex-start' }}>
+            <Image source={{ uri: u.uri }} style={{ width: 110, height: 110, borderRadius: 10, backgroundColor: colors.surfaceAlt }} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <T variant="heading">{store.getVendor(vendorId)?.name}</T>
+              <T variant="caption" color={colors.textMuted}>
+                {t('صورة من مقدم الخدمة')}
+              </T>
+              {u.showsPeople ? (
+                <Tag label={u.consent ? t('يظهر أشخاص · أكّد وجود موافقتهم') : t('يظهر أشخاص دون تأكيد موافقتهم')} tone={u.consent ? 'gold' : 'crimson'} />
+              ) : (
+                <Tag label={t('بدون أشخاص')} tone="grey" />
+              )}
+            </View>
+          </Row>
+          <Row gap={8}>
+            <Button title={t('نشر')} icon="checkmark" small onPress={() => store.reviewVendorUpload(vendorId, u.id, true)} />
+            <Button title={t('رفض')} kind="danger" small onPress={() => store.reviewVendorUpload(vendorId, u.id, false)} />
+          </Row>
+        </Card>
+      ))}
+      {fromCouples.map((p) => (
+        <Card key={p.id} style={{ gap: 8 }}>
+          <Row gap={12} style={{ alignItems: 'flex-start' }}>
+            <Image source={{ uri: p.uri }} style={{ width: 110, height: 110, borderRadius: 10, backgroundColor: colors.surfaceAlt }} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <T variant="heading">{store.getVendor(p.vendorId)?.name}</T>
+              <T variant="caption" color={colors.textMuted}>
+                {t('صورة من العرسان: {0}', { 0: p.author })}
+              </T>
+            </View>
+          </Row>
+          <Row gap={8}>
+            <Button title={t('نشر')} icon="checkmark" small onPress={() => store.reviewCouplePhoto(p.id, true)} />
+            <Button title={t('رفض')} kind="danger" small onPress={() => store.reviewCouplePhoto(p.id, false)} />
+          </Row>
+        </Card>
+      ))}
     </Section>
   );
 }
@@ -333,7 +402,7 @@ function Imports() {
 function Dana() {
   const store = useStore();
   const year = honorYear();
-  const count = VENDORS.filter((v) => store.honorsFor(v.id).includes(year)).length;
+  const count = store.allVendors.filter((v) => store.honorsFor(v.id).includes(year)).length;
   const announced = store.announced.includes(year);
   return (
     <Section title={t('الدانة')} sub={t('يمنحها المشرف يدويًا، ويُعلَن عنها في بداية السنة التالية برسالة لمقدمي الخدمات ومقال لكل دولة.')}>
@@ -371,7 +440,7 @@ function Founding() {
   const store = useStore();
   const [region, setRegion] = useState<RegionId>(store.region);
   const [cityId, setCityId] = useState(citiesIn(store.region)[0].id);
-  const list = VENDORS.filter((v) => v.cityId === cityId);
+  const list = store.allVendors.filter((v) => v.cityId === cityId);
   const used = list.filter((v) => store.isFounding(v.id)).length;
   return (
     <Section title={t('المؤسسون')} sub={t('شارة «من المؤسسين» لأول {0} مقدم خدمة تختارونهم بأنفسكم في كل مدينة.', { 0: ar(FOUNDING_MAX) })}>

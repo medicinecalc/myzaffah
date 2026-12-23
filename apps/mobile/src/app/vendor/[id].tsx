@@ -11,6 +11,7 @@ import { ReviewItem } from '../../components/ReviewItem';
 import { Button, Card, Checkbox, Empty, Photo, Progress, Row, Stars, T, Tag } from '../../components/ui';
 import { HonorBanner } from '../../components/Pearl';
 import { VendorBadges } from '../../components/VendorBadges';
+import { useQuoteRequest } from '../../components/QuoteRequestSheet';
 import { usePrivacy } from '../../lib/privacy';
 import type { MediaItem } from '../../data/vendors';
 import { categoryById } from '../../data/categories';
@@ -80,6 +81,7 @@ export default function VendorPage() {
   const [index, setIndex] = useState(0);
   const [tab, setTab] = useState<Tab>('work');
   const [consent, setConsent] = useState(false);
+  const quote = useQuoteRequest(vendor);
 
   if (!vendor) return <Empty icon="alert-circle" title={t('مقدم الخدمة غير موجود')} />;
 
@@ -333,12 +335,12 @@ export default function VendorPage() {
                 <VendorBadges vendor={vendor} />
                 <T style={{ fontFamily: fonts.display, fontSize: 44, lineHeight: 60 }}>{vendor.name}</T>
                 <Row gap={8}>
-                  <Stars value={rating} size={16} />
+                  {count ? <Stars value={rating} size={16} /> : null}
                   <T variant="label" weight="bold">
-                    {formatRating(rating)}
+                    {count ? formatRating(rating) : t('جديد على myzaffah')}
                   </T>
                   <T variant="caption" color={colors.textMuted} style={{ fontSize: 14 }}>
-                    {t('({0} تقييم) · {1}', { 0: ar(count), 1: t(city?.name ?? '') })}
+                    {count ? t('({0} تقييم) · {1}', { 0: ar(count), 1: t(city?.name ?? '') }) : `· ${t(city?.name ?? '')}`}
                   </T>
                 </Row>
               </View>
@@ -369,7 +371,7 @@ export default function VendorPage() {
             <Row gap={12} style={{ marginTop: 4 }}>
               <Fact label={t('يبدأ من')} value={fromPrice} />
               <Fact label={t('يخدم حتى')} value={vendor.travelKm ? t('{0} كم', { 0: ar(vendor.travelKm) }) : t('في موقعه')} />
-              <Fact label={t('متوسط الرد')} value={t('ساعتان')} />
+              <Fact label={t('الرد على الرسائل')} value={t('خلال ٤٨ ساعة')} />
             </Row>
             <HonorBanner years={store.honorsFor(vendor.id)} />
             {tabBar}
@@ -399,10 +401,7 @@ export default function VendorPage() {
                   icon={requested ? 'checkmark-circle' : undefined}
                   kind="gold"
                   disabled={requested}
-                  onPress={() => {
-                    store.requestQuote(vendor.id);
-                    router.push(`/chat/${vendor.id}`);
-                  }}
+                  onPress={quote.open}
                 />
                 <Button title={t('محادثة')} icon="chatbubble-ellipses-outline" kind="outline" onPress={() => router.push(`/chat/${vendor.id}`)} />
               </>
@@ -416,6 +415,7 @@ export default function VendorPage() {
         </Wrap>
         <View style={{ flex: 1 }} />
         <SiteFooter />
+        {quote.element}
       </ScrollView>
     );
   }
@@ -473,12 +473,12 @@ export default function VendorPage() {
               <VendorBadges vendor={vendor} />
               <T variant="display">{vendor.name}</T>
               <Row gap={8}>
-                <Stars value={rating} size={16} />
+                {count ? <Stars value={rating} size={16} /> : null}
                 <T variant="label" weight="bold">
-                  {formatRating(rating)}
+                  {count ? formatRating(rating) : t('جديد على myzaffah')}
                 </T>
                 <T variant="caption" color={colors.textMuted} style={{ fontSize: 13 }}>
-                  {t('({0} تقييم) · {1}', { 0: ar(count), 1: t(city?.name ?? '') })}
+                  {count ? t('({0} تقييم) · {1}', { 0: ar(count), 1: t(city?.name ?? '') }) : `· ${t(city?.name ?? '')}`}
                 </T>
               </Row>
               <T color={colors.body}>{privacy.vendorText(vendor.about, vendor.id)}</T>
@@ -486,7 +486,7 @@ export default function VendorPage() {
               <Row gap={10} style={{ marginTop: 4 }}>
                 <Fact label={t('يبدأ من')} value={fromPrice} />
                 <Fact label={t('يخدم حتى')} value={vendor.travelKm ? t('{0} كم', { 0: ar(vendor.travelKm) }) : t('في موقعه')} />
-                <Fact label={t('متوسط الرد')} value={t('ساعتان')} />
+                <Fact label={t('الرد على الرسائل')} value={t('خلال ٤٨ ساعة')} />
               </Row>
 
               <HonorBanner years={store.honorsFor(vendor.id)} />
@@ -512,16 +512,14 @@ export default function VendorPage() {
             icon={requested ? 'checkmark-circle' : undefined}
             style={{ flex: 1 }}
             disabled={requested}
-            onPress={() => {
-              store.requestQuote(vendor.id);
-              router.push(`/chat/${vendor.id}`);
-            }}
+            onPress={quote.open}
           />
           <Pressable onPress={() => router.push(`/chat/${vendor.id}`)} style={styles.chatBtn} accessibilityLabel={t('محادثة')}>
             <Ionicons name="chatbubble-ellipses-outline" size={22} color={colors.primary} />
           </Pressable>
         </View>
       ) : null}
+      {quote.element}
     </SafeAreaView>
   );
 }

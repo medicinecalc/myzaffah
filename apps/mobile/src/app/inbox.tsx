@@ -12,8 +12,8 @@ import { colors, radius } from '../theme';
 /** Vendor inbox: every chat with a vendor, newest first. */
 export default function Inbox() {
   const wide = useWide();
-  const { chats, getVendor } = useStore();
-  const threads = Object.entries(chats)
+  const { myChats, getVendor } = useStore();
+  const threads = Object.entries(myChats)
     .map(([id, msgs]) => ({ v: getVendor(id), last: msgs[msgs.length - 1] }))
     .filter((x) => x.v && x.last)
     .sort((a, b) => b.last.at.localeCompare(a.last.at));

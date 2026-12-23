@@ -19,7 +19,8 @@ export default function Bookings() {
   const wide = useWide();
   const store = useStore();
   const viewer = store.session?.kind === 'vendor' ? 'vendor' : 'couple';
-  const mine = store.bookingList.filter((b) => (viewer === 'vendor' && store.session?.kind === 'vendor' ? b.vendorId === store.session.vendorId : true));
+  // A vendor sees their own customers' bookings; a couple sees the bookings made on this device.
+  const mine = store.bookingList.filter((b) => (viewer === 'vendor' && store.session?.kind === 'vendor' ? b.vendorId === store.session.vendorId : (b.coupleKey ?? 'me') === 'me'));
 
   return (
     <SafeAreaView style={[{ flex: 1, backgroundColor: colors.bg }, wide && column]} edges={['top']}>
@@ -40,7 +41,7 @@ export default function Bookings() {
               <View key={b.id} style={{ gap: 10 }}>
                 <BookingCard booking={b} viewer={viewer} />
                 <Row gap={8}>
-                  <Button title={t('المحادثة')} icon="chatbubble-ellipses-outline" kind="outline" small onPress={() => router.push(`/chat/${b.vendorId}`)} />
+                  <Button title={t('المحادثة')} icon="chatbubble-ellipses-outline" kind="outline" small onPress={() => router.push(viewer === 'vendor' ? `/chat/${b.vendorId}?c=${encodeURIComponent(b.coupleKey ?? 'me')}` : `/chat/${b.vendorId}`)} />
                   {viewer === 'couple' && b.status === 'confirmed' ? (
                     <Button title={t('قيّموا بعد المناسبة')} icon="star-outline" kind="ghost" small onPress={() => router.push(`/review/${b.vendorId}`)} />
                   ) : null}

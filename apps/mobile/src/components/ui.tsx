@@ -366,6 +366,22 @@ export function ArchFrame({ width, height, uri, seed, label, dark }: { width: nu
 /* ---------- Rating, tags, progress ---------- */
 
 export function Rating({ value, count, size = 14, extra }: { value: number; count?: number; size?: number; extra?: string }) {
+  // A vendor with no reviews yet is shown as new rather than with a zero rating.
+  if (count === 0) {
+    return (
+      <Row gap={4}>
+        <Ionicons name="sparkles" size={size + 1} color={colors.gold} />
+        <T variant="label" weight="bold" style={{ fontSize: size }}>
+          {t('جديد')}
+        </T>
+        {extra ? (
+          <T variant="caption" color={colors.textMuted} style={{ fontSize: size - 1.5 }}>
+            · {extra}
+          </T>
+        ) : null}
+      </Row>
+    );
+  }
   return (
     <Row gap={4}>
       <Ionicons name="star" size={size + 2} color={colors.gold} />

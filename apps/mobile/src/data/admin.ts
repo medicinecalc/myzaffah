@@ -33,6 +33,12 @@ export type VendorApplication = {
   website: string;
   status: 'pending' | 'approved' | 'rejected' | 'more_info';
   note?: string;
+  /** The applicant's answer when the team asked for more information. */
+  reply?: string;
+  /** Work photos sent with the application; they become the first photos of the page once approved. */
+  photos?: string[];
+  /** The vendor page created when an admin approved the application. */
+  vendorId?: string;
   submittedAt: string;
 };
 

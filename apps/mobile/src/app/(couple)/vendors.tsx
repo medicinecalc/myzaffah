@@ -10,9 +10,9 @@ import { colors, radius } from '../../theme';
 
 /** Vendors hub: the couple's own vendors first, then every category. */
 export default function Vendors() {
-  const { favorites, quoteRequests, chats, reviews, bookingList } = useStore();
+  const { favorites, quoteRequests, myChats, reviews, bookingList } = useStore();
   const mine = new Set([...favorites, ...quoteRequests]).size;
-  const threads = Object.keys(chats).length;
+  const threads = Object.keys(myChats).length;
   const myReviews = reviews.filter((r) => r.id.startsWith('u-')).length;
   const chevron = backIcon() === 'arrow-forward' ? 'chevron-back' : 'chevron-forward';
 

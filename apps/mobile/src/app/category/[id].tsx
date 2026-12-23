@@ -14,7 +14,6 @@ import { SiteFooter, Wrap } from '../../components/web/Site';
 import { useWide } from '../../lib/layout';
 import { categoryById } from '../../data/categories';
 import { DISTANCE_OPTIONS, cityById, citiesIn, currencyOfCity } from '../../data/regions';
-import { VENDORS } from '../../data/vendors';
 import { ar } from '../../lib/format';
 import { distanceKm } from '../../lib/geo';
 import { useStore } from '../../state/AppStore';
@@ -32,7 +31,7 @@ export default function CategoryListing() {
   const params = useLocalSearchParams<{ id: string; city?: string; km?: string }>();
   const id = params.id;
   const cat = categoryById(id);
-  const { region, ratingFor, honorsFor, city: current } = useStore();
+  const { region, ratingFor, honorsFor, city: current, allVendors } = useStore();
   const wide = useWide();
   const defaultCity =
     params.city && cityById(params.city)?.region === region
@@ -56,7 +55,7 @@ export default function CategoryListing() {
   const city = cityById(cityId)!;
 
   const results = useMemo(() => {
-    return VENDORS.filter((v) => v.categoryId === id && (!womenOnly || v.womenOnlyStaff) && (!honoredOnly || honorsFor(v.id).includes(honorYear())))
+    return allVendors.filter((v) => v.categoryId === id && (!womenOnly || v.womenOnlyStaff) && (!honoredOnly || honorsFor(v.id).includes(honorYear())))
       .map((v) => ({ v, d: distanceKm(city.center, v.location) }))
       .filter(({ v, d }) => d <= km || (v.travelKm !== undefined && d <= v.travelKm))
       .sort((a, b) => {
@@ -64,7 +63,7 @@ export default function CategoryListing() {
         if (sort === 'price') return a.v.priceFrom - b.v.priceFrom;
         return ratingFor(b.v.id).rating - ratingFor(a.v.id).rating;
       });
-  }, [id, city, km, sort, womenOnly, honoredOnly, ratingFor, honorsFor]);
+  }, [id, city, km, sort, womenOnly, honoredOnly, ratingFor, honorsFor, allVendors]);
 
   if (!cat) return <Empty icon="alert-circle" title={t('القسم غير موجود')} />;
 

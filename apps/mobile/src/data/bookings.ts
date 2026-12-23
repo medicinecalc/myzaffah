@@ -12,6 +12,8 @@ export type Booking = {
   id: string;
   vendorId: string;
   coupleName: string;
+  /** Which couple's chat the booking belongs to. 'me' is the couple signed in on this device. */
+  coupleKey: string;
   /** ISO date of the event. */
   date: string;
   packageName: string;
@@ -41,6 +43,7 @@ export const SAMPLE_BOOKINGS: Booking[] = [
     id: 'bk-1',
     vendorId: 'photo-1',
     coupleName: 'سارة وفهد',
+    coupleKey: 'me',
     date: '2027-03-14',
     packageName: 'الباقة الذهبية',
     price: 10800,
@@ -53,6 +56,7 @@ export const SAMPLE_BOOKINGS: Booking[] = [
     id: 'bk-2',
     vendorId: 'flor-1',
     coupleName: 'سارة وفهد',
+    coupleKey: 'me',
     date: '2027-03-14',
     packageName: 'الباقة الأساسية',
     price: 3500,

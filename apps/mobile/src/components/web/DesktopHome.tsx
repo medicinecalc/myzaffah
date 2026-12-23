@@ -5,7 +5,6 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { CATEGORIES, categoryById } from '../../data/categories';
 import { CHECKLIST_TEMPLATE } from '../../data/planning';
 import { DISTANCE_OPTIONS, REGIONS, cityById, citiesIn, currencyOfCity, regionById } from '../../data/regions';
-import { VENDORS } from '../../data/vendors';
 import { ar, daysUntil, formatGregorian, formatHijri, formatPrice, formatRating } from '../../lib/format';
 import { t } from '../../lib/i18n';
 import { useStore } from '../../state/AppStore';
@@ -21,7 +20,7 @@ const FEATURED = ['halls', 'photographers', 'florists', 'dresses', 'cakes', 'ban
 
 /** The desktop website's home page, for visitors and signed-in couples. */
 export function DesktopHome() {
-  const { session, wedding, region, ratingFor, checklistDone, guests, bookingList, city: home } = useStore();
+  const { session, wedding, region, ratingFor, checklistDone, guests, bookingList, city: home, allVendors } = useStore();
   const reg = regionById(region);
   const cities = citiesIn(region);
   const [catId, setCatId] = useState('halls');
@@ -35,10 +34,10 @@ export function DesktopHome() {
   const top = useMemo(
     () =>
       // The city's own vendors first, then the best of the rest of the country.
-      VENDORS.filter((v) => cityById(v.cityId)!.region === home.region)
+      allVendors.filter((v) => cityById(v.cityId)!.region === home.region)
         .sort((a, b) => Number(b.cityId === home.id) - Number(a.cityId === home.id) || ratingFor(b.id).rating - ratingFor(a.id).rating)
         .slice(0, 4),
-    [home.id, ratingFor],
+    [home.id, ratingFor, allVendors],
   );
   const star = top[0];
   const cats = allCats ? CATEGORIES : FEATURED.map((id) => categoryById(id)!);

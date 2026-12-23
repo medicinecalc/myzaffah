@@ -6,7 +6,7 @@ import { Pearl } from '../../components/Pearl';
 import { Button, Card, Header, Row, T } from '../../components/ui';
 import { categoryById } from '../../data/categories';
 import { cityById } from '../../data/regions';
-import { VENDORS, type Vendor } from '../../data/vendors';
+import { type Vendor } from '../../data/vendors';
 import { ar, formatRating } from '../../lib/format';
 import { HONOR_MIN_RATING, HONOR_MIN_REVIEWS, honorYear, isEligible } from '../../lib/honors';
 import { t } from '../../lib/i18n';
@@ -29,7 +29,7 @@ export default function HonorsAdminPage() {
 
 function HonorsAdmin() {
   const wide = useWide();
-  const { ratingFor, honorsFor, grantHonor, revokeHonor } = useStore();
+  const { ratingFor, honorsFor, grantHonor, revokeHonor, allVendors: VENDORS } = useStore();
   const year = honorYear();
   const byRating = (a: Vendor, b: Vendor) => ratingFor(b.id).rating - ratingFor(a.id).rating || ratingFor(b.id).count - ratingFor(a.id).count;
   const honored = VENDORS.filter((v) => honorsFor(v.id).includes(year)).sort(byRating);

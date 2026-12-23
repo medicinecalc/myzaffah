@@ -9,7 +9,6 @@ import { SiteFooter, Wrap } from '../components/web/Site';
 import { ARTICLES } from '../data/articles';
 import { CATEGORIES } from '../data/categories';
 import { currencyOfCity } from '../data/regions';
-import { VENDORS } from '../data/vendors';
 import { backIcon, getLang, t } from '../lib/i18n';
 import { useWide } from '../lib/layout';
 import { useStore } from '../state/AppStore';
@@ -23,7 +22,7 @@ export default function Browse() {
   const wide = useWide();
   const store = useStore();
   const city = store.city;
-  const top = VENDORS.filter((v) => v.cityId === city.id)
+  const top = store.allVendors.filter((v) => v.cityId === city.id)
     .sort((a, b) => store.ratingFor(b.id).rating - store.ratingFor(a.id).rating)
     .slice(0, wide ? 6 : 4);
   const lang = getLang();

@@ -6,13 +6,15 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { FlatList, Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { BookingCard } from '../../components/BookingCard';
+import { BookingCard, bookingDate } from '../../components/BookingCard';
 import { Button, Chip, Empty, Field, Photo, RoundButton, Row, T } from '../../components/ui';
 import type { Booking } from '../../data/bookings';
 import { currencyOfCity } from '../../data/regions';
 import { categoryById } from '../../data/categories';
 import { ar, formatPrice, toWesternDigits } from '../../lib/format';
 import { useStore, type ChatMessage } from '../../state/AppStore';
+import { threadKey } from '../../data/leads';
+import { shrinkPhoto } from '../../lib/shrink';
 import { colors, fonts, radius } from '../../theme';
 
 function time(iso: string) {
@@ -27,10 +29,13 @@ function time(iso: string) {
  */
 export default function Chat() {
   const wide = useWide();
-  const { vendorId } = useLocalSearchParams<{ vendorId: string }>();
+  const { vendorId, c } = useLocalSearchParams<{ vendorId: string; c?: string }>();
   const store = useStore();
   const vendor = store.getVendor(vendorId);
   const me: ChatMessage['from'] = store.session?.kind === 'vendor' ? 'vendor' : 'couple';
+  // A vendor opens one couple's conversation; a couple always sees their own.
+  const coupleKey = me === 'vendor' ? c || 'me' : 'me';
+  const ownVendor = me !== 'vendor' || (store.session?.kind === 'vendor' && store.session.vendorId === vendorId);
   const [text, setText] = useState('');
   const [warning, setWarning] = useState(false);
   const [offerOpen, setOfferOpen] = useState(false);
@@ -40,24 +45,27 @@ export default function Chat() {
   const [payment, setPayment] = useState<Booking['payment']>('in_app');
   const list = useRef<FlatList<ChatMessage>>(null);
 
-  if (!vendor) return <Empty icon="alert-circle" title={t('المحادثة غير موجودة')} />;
+  if (!vendor || !ownVendor) return <Empty icon="alert-circle" title={t('المحادثة غير موجودة')} />;
   const cat = categoryById(vendor.categoryId);
-  const messages = store.chats[vendor.id] ?? [];
-  const title = me === 'couple' ? vendor.name : t('العرسان: سارة وفهد');
-  const booked = store.hasBooking(vendor.id);
+  const key = threadKey(vendor.id, coupleKey);
+  const messages = store.chats[key] ?? [];
+  const info = store.threads[key];
+  const title = me === 'couple' ? vendor.name : (info?.coupleName ?? t('العرسان'));
+  const booked = store.hasBooking(vendor.id, coupleKey);
   const currency = currencyOfCity(vendor.cityId);
 
+  const offerAmount = Number(toWesternDigits(price)) || vendor.packages[pkg]?.price || 0;
   const sendOffer = () => {
     const p = vendor.packages[pkg];
-    const amount = Number(toWesternDigits(price)) || p?.price || vendor.priceFrom;
-    store.sendOffer(vendor.id, { date, packageName: p?.name ?? t('باقة خاصة'), price: amount, payment });
+    const amount = offerAmount;
+    store.sendOffer(vendor.id, { date: toWesternDigits(date), packageName: p?.name ?? t('باقة خاصة'), price: amount, payment }, coupleKey);
     setOfferOpen(false);
     setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50);
   };
 
   const send = () => {
     if (!text.trim()) return;
-    const { flagged } = store.sendMessage(vendor.id, me, text);
+    const { flagged } = store.sendMessage(vendor.id, me, text, coupleKey);
     setWarning(flagged);
     setText('');
     setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50);
@@ -66,7 +74,7 @@ export default function Chat() {
   const attach = async () => {
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
     if (!res.canceled && res.assets[0]) {
-      store.sendPhoto(vendor.id, me, res.assets[0].uri);
+      store.sendPhoto(vendor.id, me, await shrinkPhoto(res.assets[0].uri), coupleKey);
       setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50);
     }
   };
@@ -74,7 +82,7 @@ export default function Chat() {
   return (
     <SafeAreaView style={[{ flex: 1, backgroundColor: colors.bg }, wide && column]} edges={['top', 'bottom']}>
       <Row gap={12} style={styles.header}>
-        <RoundButton icon={backIcon()} label={t('رجوع')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
+        <RoundButton icon={backIcon()} label={t('رجوع')} onPress={() => (router.canGoBack() ? router.back() : router.replace(me === 'vendor' ? '/leads' : '/home'))} />
         <Photo seed={vendor.media[0]?.seed} icon={cat?.icon} rounded={20} style={{ width: 40, height: 40 }} />
         <View style={{ flex: 1 }}>
           <T variant="heading" numberOfLines={1}>
@@ -83,12 +91,12 @@ export default function Chat() {
           <Row gap={5}>
             <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.success }} />
             <T variant="caption" color={colors.textMuted}>
-              {t('يرد عادة خلال ساعتين')}
+              {me === 'vendor' ? t('الرد خلال ٤٨ ساعة') : t('يلتزم بالرد خلال ٤٨ ساعة')}
             </T>
           </Row>
         </View>
         {me === 'vendor' ? (
-          <Button title={t('عرض حجز')} icon="calendar-outline" small kind="gold" onPress={() => setOfferOpen((x) => !x)} />
+          <Button title={t('عرض حجز')} icon="calendar-outline" small kind="gold" onPress={() => { if (info?.request?.date) setDate(info.request.date); setOfferOpen((x) => !x); }} />
         ) : booked ? (
           <Button title={t('حجوزاتي')} icon="calendar-outline" small kind="outline" onPress={() => router.push('/bookings')} />
         ) : null}
@@ -125,8 +133,13 @@ export default function Chat() {
             <Chip label={t('الدفع داخل التطبيق')} icon="card-outline" selected={payment === 'in_app'} onPress={() => setPayment('in_app')} />
             <Chip label={t('الدفع مباشرة')} icon="cash-outline" selected={payment === 'direct'} onPress={() => setPayment('direct')} />
           </Row>
+          {!vendor.policy.trim() ? (
+            <T variant="caption" color={colors.crimson} style={{ fontSize: 12.5 }}>
+              {t('أضيفوا سياسة الإلغاء من «صفحتي» أولًا، فالعرسان يوافقون عليها قبل تأكيد الحجز.')}
+            </T>
+          ) : null}
           <Row gap={8}>
-            <Button title={t('إرسال العرض')} icon="send" small style={{ flex: 1 }} onPress={sendOffer} />
+            <Button title={t('إرسال العرض')} icon="send" small style={{ flex: 1 }} disabled={!vendor.policy.trim() || !offerAmount || !/^\d{4}-\d{2}-\d{2}$/.test(toWesternDigits(date))} onPress={sendOffer} />
             <Button title={t('إلغاء')} kind="ghost" small onPress={() => setOfferOpen(false)} />
           </Row>
         </View>
@@ -140,7 +153,20 @@ export default function Chat() {
           contentContainerStyle={{ padding: 16, gap: 10 }}
           onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
           ListHeaderComponent={
-            booked ? (
+            <View style={{ gap: 10 }}>
+            {me === 'vendor' && info?.request ? (
+              <View style={[styles.notice, { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }]}>
+                <Ionicons name="document-text-outline" size={18} color={colors.primary} />
+                <T variant="caption" color={colors.body} style={{ flex: 1, fontSize: 12.5, lineHeight: 20 }}>
+                  {t('طلب العرسان: {0}', {
+                    0: [t(info.request.event), info.request.date ? bookingDate(info.request.date) : null, info.request.guests ? t('{0} ضيف', { 0: ar(info.request.guests) }) : null]
+                      .filter(Boolean)
+                      .join(' · '),
+                  })}
+                </T>
+              </View>
+            ) : null}
+            {booked ? (
               <View style={[styles.notice, { backgroundColor: colors.primarySoft }]}>
                 <Ionicons name="lock-open-outline" size={18} color={colors.primary} />
                 <T variant="caption" color={colors.body} style={{ flex: 1, fontSize: 12.5, lineHeight: 20 }}>
@@ -154,7 +180,8 @@ export default function Chat() {
                   {t('نُخفي أرقام الهاتف والبريد والروابط حتى يُؤكَّد الحجز داخل التطبيق. هذا يحفظ حقكم في التقييم والاعتراض، ويحمي مقدم الخدمة من الطلبات الوهمية.')}
                 </T>
               </View>
-            )
+            )}
+            </View>
           }
           renderItem={({ item }) => {
             const mine = item.from === me;

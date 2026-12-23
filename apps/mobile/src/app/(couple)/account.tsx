@@ -15,10 +15,10 @@ import { colors, fonts, radius, shadow } from '../../theme';
 export default function Account() {
   const store = useStore();
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const { session, wedding, region, setRegion, setCity, saveWedding, signOut, chats, getVendor } = store;
+  const { session, wedding, region, setRegion, setCity, saveWedding, signOut, myChats, getVendor } = store;
   if (session?.kind !== 'couple') return null;
   const initial = (session.name || t('ع')).trim().charAt(0);
-  const threads = Object.keys(chats).map(getVendor).filter((v) => v !== undefined);
+  const threads = Object.keys(myChats).map(getVendor).filter((v) => v !== undefined);
   return (
     <Screen>
       <PageTitle title={t('حسابي')} />

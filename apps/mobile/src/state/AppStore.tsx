@@ -9,7 +9,9 @@ import { SAMPLE_BOOKINGS, type Booking, type ProblemReason } from '../data/booki
 import { MAX_IMPORTED_REVIEWS, SAMPLE_ADMINS, SAMPLE_APPLICATIONS, SAMPLE_IMPORTS, type Admin, type ImportedReview, type VendorApplication } from '../data/admin';
 import type { Article } from '../data/articles';
 import { SAMPLE_GUESTS, type Household } from '../data/guests';
-import { SAMPLE_REVIEWS, VENDORS, type MediaItem, type Review, type Vendor } from '../data/vendors';
+import { SAMPLE_REVIEWS, VENDORS, type MediaItem, type Package, type Review, type Vendor } from '../data/vendors';
+import { SAMPLE_CHATS, SAMPLE_THREADS, threadKey, type LeadStatus, type QuoteRequest, type ThreadInfo } from '../data/leads';
+import { contactKey } from '../lib/contact';
 
 export type Session =
   | { kind: 'couple'; name: string; contact: string; phone?: string; email?: string }
@@ -31,7 +33,12 @@ export type Wedding = {
 export type CouplePhoto = { id: string; vendorId: string; uri: string; author: string; status: 'pending' | 'approved' };
 
 export type VendorEdits = {
+  name?: string;
+  about?: string;
   short?: string;
+  packages?: Package[];
+  /** Ids of sample or approved photos the vendor removed from the page. */
+  removed?: string[];
   travelKm?: number;
   videoLinks?: string[];
   policy?: string;
@@ -84,14 +91,19 @@ type State = {
   reviews: Review[];
   couplePhotos: CouplePhoto[];
   vendorEdits: Record<string, VendorEdits>;
-  /** Bookings already counted toward each vendor's free 20 (sample value for the demo vendor). */
+  /** Confirmed bookings per vendor (sample value for the demo vendor). */
   bookings: Record<string, number>;
-  application: 'none' | 'submitted';
+  /** Vendor pages created when an admin approved an application on this device. */
+  customVendors: Vendor[];
+  /** Which vendor page each sign-in contact (phone or email, see contactKey) opens. */
+  vendorAccounts: Record<string, string>;
+  /** The application sent from this device, so its sender can follow it. */
+  myApplicationId: string | null;
   guests: Household[];
+  /** Messages per conversation, keyed by threadKey(vendorId, coupleKey). */
   chats: Record<string, ChatMessage[]>;
+  threads: Record<string, ThreadInfo>;
   quoteRequests: string[];
-  /** Leads the vendor has answered with a quote. */
-  quotedLeads: string[];
   /** Years each vendor was given al-Dana, the yearly honor granted by an admin. */
   honors: Record<string, number[]>;
 };
@@ -121,22 +133,14 @@ const INITIAL: State = {
   couplePhotos: [],
   vendorEdits: {},
   bookings: { 'flor-1': 14 },
-  application: 'none',
+  customVendors: [],
+  // Demo vendor account: sign in to the vendor side with vendor@myzaffah.com and any 6-digit code.
+  vendorAccounts: { 'vendor@myzaffah.com': 'flor-1' },
+  myApplicationId: null,
   guests: SAMPLE_GUESTS,
-  chats: {
-    'flor-1': [
-      { id: 'c1', from: 'couple', text: 'السلام عليكم، نريد تنسيق زهور لليلة الزفاف بلونين: الأبيض والذهبي.', at: '2026-12-15T18:02:00' },
-      { id: 'c2', from: 'vendor', text: 'وعليكم السلام، مبارك مقدمًا! كم عدد الطاولات، وما تاريخ الحفل؟', at: '2026-12-15T18:20:00' },
-      { id: 'c3', from: 'couple', text: 'عشرون طاولة، والحفل في ١٤ مارس.', at: '2026-12-15T18:31:00' },
-      { id: 'c4', from: 'vendor', text: 'أرسلنا لكم عرض الحجز بالتفاصيل وسياسة الإلغاء.', at: '2026-12-16T10:05:00', bookingId: 'bk-2' },
-    ],
-    'photo-1': [
-      { id: 'p1', from: 'couple', text: 'شكرًا لتأكيد الحجز. هل يمكن أن نتحدث هاتفيًا عن جدول التصوير؟', at: '2026-12-10T20:00:00' },
-      { id: 'p2', from: 'vendor', text: 'بالتأكيد، رقمي 0551112233، وأنا متاحة مساءً.', at: '2026-12-10T20:12:00' },
-    ],
-  },
-  quoteRequests: [],
-  quotedLeads: [],
+  chats: SAMPLE_CHATS,
+  threads: SAMPLE_THREADS,
+  quoteRequests: ['flor-1'],
   honors: SAMPLE_HONORS,
 };
 
@@ -152,7 +156,8 @@ export function maskContacts(text: string): { text: string; flagged: boolean } {
 
 
 // v2: bookings, admin area and planning tools changed the saved shape, so older saved data is not reused.
-const STORAGE_KEY = 'myzaffah-state-v2';
+// v3: conversations are per couple and vendor, and approved applications become vendor pages.
+const STORAGE_KEY = 'myzaffah-state-v3';
 
 type Store = State & {
   ready: boolean;
@@ -171,14 +176,14 @@ type Store = State & {
   saveWedding: (w: Wedding) => void;
   toggleFavorite: (vendorId: string) => void;
   toggleTask: (taskId: string) => void;
-  /** True when the couple and this vendor have a booking confirmed in the app. */
-  hasBooking: (vendorId: string) => boolean;
-  sendOffer: (vendorId: string, offer: { date: string; packageName: string; price: number; payment: Booking['payment'] }) => void;
+  /** True when the couple (this device's couple unless given) and this vendor have a booking confirmed in the app. */
+  hasBooking: (vendorId: string, coupleKey?: string) => boolean;
+  sendOffer: (vendorId: string, offer: { date: string; packageName: string; price: number; payment: Booking['payment'] }, coupleKey?: string) => void;
   respondToOffer: (bookingId: string, accept: boolean) => void;
   reportProblem: (bookingId: string, reason: ProblemReason, note: string) => void;
   escalateProblem: (bookingId: string) => void;
   resolveProblem: (bookingId: string) => void;
-  sendPhoto: (vendorId: string, from: ChatMessage['from'], uri: string) => void;
+  sendPhoto: (vendorId: string, from: ChatMessage['from'], uri: string, coupleKey?: string) => void;
   setTimeline: (items: TimelineItem[]) => void;
   setTables: (tables: SeatTable[]) => void;
   saveInvitation: (inv: Invitation) => void;
@@ -186,7 +191,18 @@ type Store = State & {
   setTeamRole: (id: string, role: TeamMember['role']) => void;
   removeFromTeam: (id: string) => void;
   submitVendorApplication: (a: Omit<VendorApplication, 'id' | 'status' | 'submittedAt'>) => void;
+  /** Approving creates the vendor page and lets the applicant sign in with the phone or email they applied with. */
   reviewApplication: (id: string, status: VendorApplication['status'], note?: string) => void;
+  /** The applicant's answer to a request for more information; the application goes back for review. */
+  answerApplication: (id: string, reply: string, photos?: string[]) => void;
+  /** Stops following this device's application, to apply again. */
+  forgetMyApplication: () => void;
+  /** Follows an application on this device, after its sender signed in with its phone or email. */
+  followApplication: (id: string) => void;
+  /** What a vendor sign-in contact opens: an approved vendor page, or an application still in review. */
+  findVendorAccount: (contact: string) => { vendorId?: string; application?: VendorApplication };
+  /** Every vendor: the sample ones and those approved on this device. */
+  allVendors: Vendor[];
   importReview: (r: Omit<ImportedReview, 'id' | 'status'>) => boolean;
   reviewImported: (id: string, approve: boolean) => void;
   isFounding: (vendorId: string) => boolean;
@@ -205,15 +221,23 @@ type Store = State & {
   replyToReview: (reviewId: string, reply: string) => void;
   updateVendorShort: (vendorId: string, short: string) => void;
   updateVendorTravel: (vendorId: string, km: number) => void;
-  updateVendorDetails: (vendorId: string, d: Pick<VendorEdits, 'videoLinks' | 'policy' | 'priceOnRequest'>) => void;
+  updateVendorDetails: (vendorId: string, d: Pick<VendorEdits, 'videoLinks' | 'policy' | 'priceOnRequest' | 'name' | 'about' | 'packages'>) => void;
   addVendorUpload: (vendorId: string, item: { uri: string; kind: 'photo' | 'video'; showsPeople: boolean; consent: boolean }) => void;
-  submitApplication: () => void;
+  /** Takes a photo off the vendor's page (or withdraws one waiting for review). */
+  removeVendorPhoto: (vendorId: string, mediaId: string) => void;
+  /** An admin publishes or turns down a photo a vendor or couple added. */
+  reviewVendorUpload: (vendorId: string, uploadId: string, approve: boolean) => void;
+  reviewCouplePhoto: (photoId: string, approve: boolean) => void;
   addGuest: (h: Omit<Household, 'id' | 'sent' | 'rsvp'>) => void;
   sendInvites: (ids: string[]) => void;
   setRsvp: (id: string, rsvp: Household['rsvp']) => void;
-  sendMessage: (vendorId: string, from: ChatMessage['from'], text: string) => { flagged: boolean };
-  requestQuote: (vendorId: string) => void;
-  quoteLead: (leadId: string) => void;
+  sendMessage: (vendorId: string, from: ChatMessage['from'], text: string, coupleKey?: string) => { flagged: boolean };
+  /** Starts (or adds to) this device's couple's conversation with a vendor, with what they need. */
+  requestQuote: (vendorId: string, request?: QuoteRequest) => void;
+  /** This device's couple's conversations, by vendor. */
+  myChats: Record<string, ChatMessage[]>;
+  /** A vendor's conversations with couples, newest first, with where each one stands. */
+  vendorThreads: (vendorId: string) => { key: string; info: ThreadInfo; last?: ChatMessage; status: LeadStatus }[];
   getVendor: (id: string) => Vendor | undefined;
   reviewsFor: (vendorId: string) => Review[];
   ratingFor: (vendorId: string) => { rating: number; count: number };
@@ -224,6 +248,43 @@ type Store = State & {
 };
 
 const Ctx = createContext<Store | null>(null);
+
+/** Adds the conversation's details the first time a couple and a vendor write to each other. */
+function ensureThread(s: State, vendorId: string, coupleKey: string): Record<string, ThreadInfo> {
+  const key = threadKey(vendorId, coupleKey);
+  if (s.threads[key]) return s.threads;
+  const coupleName = coupleKey === 'me' && s.session?.kind === 'couple' ? s.session.name || 'العرسان' : 'العرسان';
+  return { ...s.threads, [key]: { vendorId, coupleKey, coupleName, startedAt: new Date().toISOString() } };
+}
+
+/** The vendor page an approved application becomes: the vendor fills in packages, policy and more from their dashboard. */
+function vendorFromApplication(a: VendorApplication): Vendor {
+  const city = cityById(a.cityId)!;
+  const id = `v-${Date.now()}`;
+  const photos = a.photos ?? [];
+  return {
+    id,
+    categoryId: a.categories[0] ?? 'halls',
+    cityId: a.cityId,
+    name: a.business,
+    short: a.short,
+    about: a.short,
+    location: { lat: city.center.lat, lng: city.center.lng },
+    priceFrom: 0,
+    priceOnRequest: true,
+    rating: 0,
+    ratingCount: 0,
+    womenOnlyStaff: a.womenRun,
+    licence: { kind: a.licenceKind, verified: true },
+    videoLinks: [],
+    policy: '',
+    media: photos.length
+      ? photos.map((uri, i) => ({ id: `${id}-m${i}`, kind: 'photo' as const, seed: i + 3, uri }))
+      : [{ id: `${id}-m0`, kind: 'photo' as const, seed: 3 }],
+    packages: [],
+    joined: new Date().toISOString().slice(0, 10),
+  };
+}
 
 export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(INITIAL);
@@ -248,28 +309,39 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
   const patch = useCallback((fn: (s: State) => Partial<State>) => setState((s) => ({ ...s, ...fn(s) })), []);
 
+  const baseVendors = useMemo(() => [...state.customVendors, ...VENDORS], [state.customVendors]);
+
   const getVendor = useCallback(
     (id: string) => {
-      const base = VENDORS.find((x) => x.id === id);
+      const base = baseVendors.find((x) => x.id === id);
       if (!base) return undefined;
       const edits = state.vendorEdits[id];
       if (!edits) return base;
       const approvedUploads = (edits.uploads ?? []).filter((u) => u.status === 'approved');
+      const removed = new Set(edits.removed ?? []);
+      const packages = edits.packages ?? base.packages;
       return {
         ...base,
+        name: edits.name?.trim() || base.name,
+        about: edits.about ?? base.about,
+        packages,
+        priceFrom: packages.length ? Math.min(...packages.map((p) => p.price)) : base.priceFrom,
         short: edits.short ?? base.short,
         travelKm: edits.travelKm ?? base.travelKm,
         videoLinks: edits.videoLinks ?? base.videoLinks,
         policy: edits.policy ?? base.policy,
         priceOnRequest: edits.priceOnRequest ?? base.priceOnRequest,
-        media: [...approvedUploads, ...base.media],
+        media: [...approvedUploads, ...base.media].filter((m) => !removed.has(m.id)),
       };
     },
-    [state.vendorEdits],
+    [state.vendorEdits, baseVendors],
   );
 
+  const allVendors = useMemo(() => baseVendors.map((v) => getVendor(v.id)!), [baseVendors, getVendor]);
+
   const hasBooking = useCallback(
-    (vendorId: string) => state.bookingList.some((b) => b.vendorId === vendorId && (b.status === 'confirmed' || b.status === 'completed')),
+    (vendorId: string, coupleKey = 'me') =>
+      state.bookingList.some((b) => b.vendorId === vendorId && (b.coupleKey ?? 'me') === coupleKey && (b.status === 'confirmed' || b.status === 'completed')),
     [state.bookingList],
   );
 
@@ -283,14 +355,14 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
   const ratingFor = useCallback(
     (vendorId: string) => {
-      const base = VENDORS.find((x) => x.id === vendorId);
+      const base = baseVendors.find((x) => x.id === vendorId);
       if (!base) return { rating: 0, count: 0 };
       const mine = state.reviews.filter((r) => r.vendorId === vendorId && (r.id.startsWith('u-') || r.id.startsWith('imp-')) && r.dispute !== 'removed');
       const total = base.rating * base.ratingCount + mine.reduce((s, r) => s + r.rating, 0);
       const count = base.ratingCount + mine.length;
-      return { rating: total / count, count };
+      return { rating: count ? total / count : 0, count };
     },
-    [state.reviews],
+    [state.reviews, baseVendors],
   );
 
   setLang(state.language);
@@ -314,14 +386,16 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       signInCouple: (name, contact, extra) => patch(() => ({ session: { kind: 'couple', name, contact, ...extra } })),
       signInAdmin: (adminId, contact) => patch(() => ({ session: { kind: 'admin', adminId, contact } })),
       hasBooking,
-      sendOffer: (vendorId, o) =>
+      sendOffer: (vendorId, o, coupleKey = 'me') =>
         patch((s) => {
-          const vendor = VENDORS.find((x) => x.id === vendorId);
+          const vendor = getVendor(vendorId);
           const id = `bk-${Date.now()}`;
+          const key = threadKey(vendorId, coupleKey);
           const booking: Booking = {
             id,
             vendorId,
-            coupleName: 'سارة وفهد',
+            coupleKey,
+            coupleName: s.threads[key]?.coupleName ?? (s.session?.kind === 'couple' ? s.session.name : ''),
             date: o.date,
             packageName: o.packageName,
             price: o.price,
@@ -331,7 +405,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
             createdAt: new Date().toISOString().slice(0, 10),
           };
           const msg: ChatMessage = { id: `m-${Date.now()}`, from: 'vendor', text: 'أرسلنا لكم عرض الحجز بالتفاصيل وسياسة الإلغاء.', at: new Date().toISOString(), bookingId: id };
-          return { bookingList: [booking, ...s.bookingList], chats: { ...s.chats, [vendorId]: [...(s.chats[vendorId] ?? []), msg] } };
+          return { bookingList: [booking, ...s.bookingList], chats: { ...s.chats, [key]: [...(s.chats[key] ?? []), msg] } };
         }),
       respondToOffer: (bookingId, accept) =>
         patch((s) => {
@@ -343,10 +417,11 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
             text: accept ? 'قبلنا عرض الحجز. شكرًا لكم!' : 'نعتذر، لن نكمل هذا العرض.',
             at: new Date().toISOString(),
           };
+          const key = threadKey(b.vendorId, b.coupleKey ?? 'me');
           return {
             bookingList: s.bookingList.map((x) => (x.id === bookingId ? { ...x, status: accept ? 'confirmed' : 'declined' } : x)),
             bookings: accept ? { ...s.bookings, [b.vendorId]: (s.bookings[b.vendorId] ?? 0) + 1 } : s.bookings,
-            chats: { ...s.chats, [b.vendorId]: [...(s.chats[b.vendorId] ?? []), msg] },
+            chats: { ...s.chats, [key]: [...(s.chats[key] ?? []), msg] },
           };
         }),
       reportProblem: (bookingId, reason, note) =>
@@ -359,10 +434,14 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         patch((s) => ({ bookingList: s.bookingList.map((x) => (x.id === bookingId && x.problem ? { ...x, problem: { ...x.problem, status: 'with_admin' } } : x)) })),
       resolveProblem: (bookingId) =>
         patch((s) => ({ bookingList: s.bookingList.map((x) => (x.id === bookingId && x.problem ? { ...x, problem: { ...x.problem, status: 'resolved' } } : x)) })),
-      sendPhoto: (vendorId, from, uri) =>
-        patch((s) => ({
-          chats: { ...s.chats, [vendorId]: [...(s.chats[vendorId] ?? []), { id: `m-${Date.now()}`, from, text: '', uri, at: new Date().toISOString() }] },
-        })),
+      sendPhoto: (vendorId, from, uri, coupleKey = 'me') =>
+        patch((s) => {
+          const key = threadKey(vendorId, coupleKey);
+          return {
+            chats: { ...s.chats, [key]: [...(s.chats[key] ?? []), { id: `m-${Date.now()}`, from, text: '', uri, at: new Date().toISOString() }] },
+            threads: ensureThread(s, vendorId, coupleKey),
+          };
+        }),
       setTimeline: (timeline) => patch(() => ({ timeline })),
       setTables: (tables) => patch(() => ({ tables })),
       saveInvitation: (invitation) => patch(() => ({ invitation })),
@@ -370,11 +449,47 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       setTeamRole: (id, role) => patch((s) => ({ team: s.team.map((m) => (m.id === id ? { ...m, role } : m)) })),
       removeFromTeam: (id) => patch((s) => ({ team: s.team.filter((m) => m.id !== id) })),
       submitVendorApplication: (a) =>
+        patch((s) => {
+          const id = `app-${Date.now()}`;
+          return {
+            myApplicationId: id,
+            applications: [{ ...a, id, status: 'pending', submittedAt: new Date().toISOString().slice(0, 10) }, ...s.applications],
+          };
+        }),
+      reviewApplication: (id, status, note) =>
+        patch((s) => {
+          const app = s.applications.find((a) => a.id === id);
+          if (!app) return {};
+          if (status !== 'approved' || app.vendorId) {
+            return { applications: s.applications.map((a) => (a.id === id ? { ...a, status, note } : a)) };
+          }
+          const vendor = vendorFromApplication(app);
+          const accounts = { ...s.vendorAccounts };
+          for (const c of [app.phone, app.email]) if (c && contactKey(c)) accounts[contactKey(c)] = vendor.id;
+          return {
+            applications: s.applications.map((a) => (a.id === id ? { ...a, status, note, vendorId: vendor.id } : a)),
+            customVendors: [vendor, ...s.customVendors],
+            vendorAccounts: accounts,
+            founding: s.founding,
+          };
+        }),
+      answerApplication: (id, reply, photos) =>
         patch((s) => ({
-          application: 'submitted',
-          applications: [{ ...a, id: `app-${Date.now()}`, status: 'pending', submittedAt: new Date().toISOString().slice(0, 10) }, ...s.applications],
+          applications: s.applications.map((a) =>
+            a.id === id ? { ...a, status: 'pending', reply, photos: photos?.length ? [...(a.photos ?? []), ...photos] : a.photos, workPhotos: a.workPhotos + (photos?.length ?? 0) } : a,
+          ),
         })),
-      reviewApplication: (id, status, note) => patch((s) => ({ applications: s.applications.map((a) => (a.id === id ? { ...a, status, note } : a)) })),
+      forgetMyApplication: () => patch(() => ({ myApplicationId: null })),
+      followApplication: (id) => patch(() => ({ myApplicationId: id })),
+      findVendorAccount: (contact) => {
+        const key = contactKey(contact);
+        if (!key) return {};
+        const vendorId = state.vendorAccounts[key];
+        if (vendorId && getVendor(vendorId)) return { vendorId };
+        const application = state.applications.find((a) => contactKey(a.phone) === key || contactKey(a.email) === key);
+        return application ? { application } : {};
+      },
+      allVendors,
       importReview: (r) => {
         const count = state.importedReviews.filter((x) => x.vendorId === r.vendorId && x.status !== 'rejected').length;
         if (count >= MAX_IMPORTED_REVIEWS) return false;
@@ -400,7 +515,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           };
           return { importedReviews, reviews: [review, ...s.reviews] };
         }),
-      isFounding: (vendorId) => state.founding[vendorId] ?? !!VENDORS.find((x) => x.id === vendorId)?.founding,
+      isFounding: (vendorId) => state.founding[vendorId] ?? !!baseVendors.find((x) => x.id === vendorId)?.founding,
       setFounding: (vendorId, on) => patch((s) => ({ founding: { ...s.founding, [vendorId]: on } })),
       addAdmin: (name, contact) =>
         patch((s) => ({ admins: [...s.admins, { id: `ad-${Date.now()}`, name, contact, role: 'admin', addedAt: new Date().toISOString().slice(0, 10) }] })),
@@ -468,34 +583,73 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           };
           return { vendorEdits: { ...s.vendorEdits, [vendorId]: { ...prev, uploads: [upload, ...(prev.uploads ?? [])] } } };
         }),
-      submitApplication: () => patch(() => ({ application: 'submitted' })),
+      removeVendorPhoto: (vendorId, mediaId) =>
+        patch((s) => {
+          const prev = s.vendorEdits[vendorId] ?? {};
+          const uploads = (prev.uploads ?? []).filter((u) => u.id !== mediaId);
+          const removed = [...new Set([...(prev.removed ?? []), mediaId])];
+          return { vendorEdits: { ...s.vendorEdits, [vendorId]: { ...prev, uploads, removed } } };
+        }),
+      reviewVendorUpload: (vendorId, uploadId, approve) =>
+        patch((s) => {
+          const prev = s.vendorEdits[vendorId] ?? {};
+          const uploads = approve
+            ? (prev.uploads ?? []).map((u) => (u.id === uploadId ? { ...u, status: 'approved' as const } : u))
+            : (prev.uploads ?? []).filter((u) => u.id !== uploadId);
+          return { vendorEdits: { ...s.vendorEdits, [vendorId]: { ...prev, uploads } } };
+        }),
+      reviewCouplePhoto: (photoId, approve) =>
+        patch((s) => ({
+          couplePhotos: approve ? s.couplePhotos.map((p) => (p.id === photoId ? { ...p, status: 'approved' } : p)) : s.couplePhotos.filter((p) => p.id !== photoId),
+        })),
       addGuest: (h) => patch((s) => ({ guests: [{ ...h, id: `g-${Date.now()}`, sent: false, rsvp: 'pending' }, ...s.guests] })),
       sendInvites: (ids) => patch((s) => ({ guests: s.guests.map((g) => (ids.includes(g.id) ? { ...g, sent: true } : g)) })),
       setRsvp: (id, rsvp) => patch((s) => ({ guests: s.guests.map((g) => (g.id === id ? { ...g, rsvp } : g)) })),
-      sendMessage: (vendorId, from, raw) => {
+      sendMessage: (vendorId, from, raw, coupleKey = 'me') => {
         // Contact details are hidden until the couple and vendor have a booking confirmed in the app.
-        const { text, flagged } = hasBooking(vendorId) ? { text: raw.trim(), flagged: false } : maskContacts(raw.trim());
+        const { text, flagged } = hasBooking(vendorId, coupleKey) ? { text: raw.trim(), flagged: false } : maskContacts(raw.trim());
         const msg: ChatMessage = { id: `m-${Date.now()}`, from, text, at: new Date().toISOString(), flagged };
-        patch((s) => ({ chats: { ...s.chats, [vendorId]: [...(s.chats[vendorId] ?? []), msg] } }));
+        const key = threadKey(vendorId, coupleKey);
+        patch((s) => ({ chats: { ...s.chats, [key]: [...(s.chats[key] ?? []), msg] }, threads: ensureThread(s, vendorId, coupleKey) }));
         return { flagged };
       },
-      requestQuote: (vendorId) =>
-        patch((s) => ({
-          quoteRequests: s.quoteRequests.includes(vendorId) ? s.quoteRequests : [...s.quoteRequests, vendorId],
-          chats: {
-            ...s.chats,
-            [vendorId]: [
-              ...(s.chats[vendorId] ?? []),
-              { id: `q-${Date.now()}`, from: 'couple', text: 'طلبنا عرض سعر لفرحنا. نتطلع لعرضكم.', at: new Date().toISOString() },
-            ],
-          },
-        })),
-      quoteLead: (id) => patch((s) => ({ quotedLeads: s.quotedLeads.includes(id) ? s.quotedLeads : [...s.quotedLeads, id] })),
+      requestQuote: (vendorId, request) =>
+        patch((s) => {
+          const key = threadKey(vendorId);
+          const text = request?.message?.trim() || 'طلبنا عرض سعر لفرحنا. نتطلع لعرضكم.';
+          const threads = ensureThread(s, vendorId, 'me');
+          return {
+            quoteRequests: s.quoteRequests.includes(vendorId) ? s.quoteRequests : [...s.quoteRequests, vendorId],
+            threads: request ? { ...threads, [key]: { ...threads[key], request } } : threads,
+            chats: { ...s.chats, [key]: [...(s.chats[key] ?? []), { id: `q-${Date.now()}`, from: 'couple', text: maskContacts(text).text, at: new Date().toISOString() }] },
+          };
+        }),
+      myChats: Object.fromEntries(
+        Object.entries(state.chats)
+          .filter(([k]) => k.endsWith('|me'))
+          .map(([k, v]) => [k.slice(0, -3), v]),
+      ),
+      vendorThreads: (vendorId) =>
+        Object.entries(state.threads)
+          .filter(([, info]) => info.vendorId === vendorId)
+          .map(([key, info]) => {
+            const msgs = state.chats[key] ?? [];
+            const bookings = state.bookingList.filter((b) => b.vendorId === vendorId && (b.coupleKey ?? 'me') === info.coupleKey);
+            const status: LeadStatus = bookings.some((b) => b.status === 'confirmed' || b.status === 'completed')
+              ? 'booked'
+              : bookings.some((b) => b.status === 'offered')
+                ? 'offered'
+                : msgs.some((m) => m.from === 'vendor')
+                  ? 'replied'
+                  : 'new';
+            return { key, info, last: msgs[msgs.length - 1], status };
+          })
+          .sort((a, b) => (b.last?.at ?? b.info.startedAt).localeCompare(a.last?.at ?? a.info.startedAt)),
       getVendor,
       reviewsFor,
       ratingFor,
     }),
-    [state, ready, patch, getVendor, reviewsFor, ratingFor, hasBooking],
+    [state, ready, patch, getVendor, reviewsFor, ratingFor, hasBooking, allVendors, baseVendors],
   );
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;

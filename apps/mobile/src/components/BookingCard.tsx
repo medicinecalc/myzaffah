@@ -45,7 +45,7 @@ export function BookingCard({ booking, viewer, compact }: { booking: Booking; vi
         </Row>
         <Tag label={t(st.label)} tone={st.tone} />
       </Row>
-      <Line label={t('مقدم الخدمة')} value={vendor?.name ?? ''} />
+      {viewer === 'vendor' ? <Line label={t('العرسان')} value={booking.coupleName} /> : <Line label={t('مقدم الخدمة')} value={vendor?.name ?? ''} />}
       <Line label={t('الباقة')} value={t(booking.packageName)} />
       <Line label={t('التاريخ')} value={bookingDate(booking.date)} />
       <Line label={t('السعر')} value={formatPrice(booking.price, currency)} strong />

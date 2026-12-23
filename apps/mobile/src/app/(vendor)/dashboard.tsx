@@ -6,7 +6,6 @@ import { LeadCard } from '../../components/LeadCard';
 import { Ring, StarPattern } from '../../components/Pattern';
 import { Button, Card, Photo, Row, Screen, SectionHeader, T } from '../../components/ui';
 import { categoryById } from '../../data/categories';
-import { SAMPLE_LEADS } from '../../data/leads';
 import { ar, formatRating } from '../../lib/format';
 import { useStore } from '../../state/AppStore';
 import { FREE_DAYS, YEAR_DAYS, vendorPricing } from '../../lib/pricing';
@@ -15,7 +14,7 @@ import { HONOR_MIN_RATING, HONOR_MIN_REVIEWS, honorYear, isEligible } from '../.
 import { colors, fonts, radius } from '../../theme';
 
 export default function VendorDashboard() {
-  const { session, getVendor, bookings, ratingFor, quotedLeads, quoteLead, honorsFor } = useStore();
+  const { session, getVendor, ratingFor, honorsFor, vendorThreads, bookingList } = useStore();
   if (session?.kind !== 'vendor') return null;
   const vendor = getVendor(session.vendorId)!;
   const cat = categoryById(vendor.categoryId);
@@ -23,8 +22,18 @@ export default function VendorDashboard() {
   const { rating, count } = ratingFor(vendor.id);
   const year = honorYear();
   const honored = honorsFor(vendor.id).includes(year);
-  const leads = SAMPLE_LEADS.map((l) => (quotedLeads.includes(l.id) ? { ...l, status: 'quoted' as const } : l));
-  const fresh = leads.filter((l) => l.status === 'new');
+  const threads = vendorThreads(vendor.id);
+  const fresh = threads.filter((l) => l.status === 'new');
+  const confirmed = bookingList.filter((b) => b.vendorId === vendor.id && (b.status === 'confirmed' || b.status === 'completed')).length;
+  const offered = bookingList.filter((b) => b.vendorId === vendor.id && b.status === 'offered').length;
+  // What a new vendor still has to add before couples can book them with confidence.
+  const todo = [
+    { done: vendor.packages.length > 0, label: t('أضيفوا باقة واحدة على الأقل بسعرها'), to: '/storefront' },
+    { done: !!vendor.policy.trim(), label: t('اكتبوا سياسة الإلغاء والاسترجاع'), to: '/storefront' },
+    { done: vendor.media.filter((m) => m.uri).length >= 5 || !vendor.id.startsWith('v-'), label: t('ارفعوا ٥ صور على الأقل من أعمالكم'), to: '/storefront' },
+    { done: vendor.about.trim().length > vendor.short.trim().length, label: t('اكتبوا نبذة كاملة عنكم'), to: '/storefront' },
+  ];
+  const left = todo.filter((x) => !x.done);
 
   return (
     <Screen padded={false}>
@@ -87,16 +96,43 @@ export default function VendorDashboard() {
           </View>
         </Card>
 
+        {left.length ? (
+          <Card style={{ gap: 10 }}>
+            <T variant="heading">{t('أكملوا صفحتكم')}</T>
+            <T color={colors.textMuted} style={{ fontSize: 13.5, lineHeight: 22 }}>
+              {t('الصفحات الكاملة تصلها طلبات أكثر. بقي {0} من {1}.', { 0: ar(left.length), 1: ar(todo.length) })}
+            </T>
+            {todo.map((x) => (
+              <Row key={x.label} gap={10}>
+                <Ionicons name={x.done ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={x.done ? colors.success : colors.textMuted} />
+                <T style={{ flex: 1, fontSize: 14 }} color={x.done ? colors.textMuted : colors.text}>
+                  {x.label}
+                </T>
+              </Row>
+            ))}
+            <Button title={t('تعديل صفحتي')} icon="create-outline" small onPress={() => router.push('/storefront')} />
+          </Card>
+        ) : null}
+
         <View style={styles.grid}>
-          <Stat icon="eye-outline" label={t('مشاهدات هذا الشهر')} value={ar("1,240")} />
           <Stat icon="chatbubbles-outline" label={t('طلبات جديدة')} value={ar(fresh.length)} />
-          <Stat icon="star-outline" label={t('التقييم ({0})', { 0: ar(count) })} value={formatRating(rating)} />
-          <Stat icon="time-outline" label={t('متوسط وقت الرد')} value={t('ساعتان')} small />
+          <Stat icon="people-outline" label={t('كل المحادثات')} value={ar(threads.length)} />
+          <Stat icon="calendar-outline" label={t('حجوزات مؤكدة')} value={ar(confirmed)} />
+          <Stat icon="star-outline" label={t('التقييم ({0})', { 0: ar(count) })} value={count ? formatRating(rating) : t('جديد')} small={!count} />
         </View>
+        {offered ? (
+          <T color={colors.textMuted} style={{ fontSize: 13.5 }}>
+            {t('{0} عروض حجز بانتظار رد العرسان.', { 0: ar(offered) })}
+          </T>
+        ) : null}
 
         <View style={{ gap: 12 }}>
           <SectionHeader title={t('طلبات جديدة')} action={t('عرض الكل')} onAction={() => router.push('/leads')} />
-          {fresh.length ? fresh.map((l) => <LeadCard key={l.id} lead={l} onQuote={() => quoteLead(l.id)} />) : <T color={colors.textMuted}>{t('لا توجد طلبات جديدة الآن.')}</T>}
+          {fresh.length ? (
+            fresh.slice(0, 3).map((l) => <LeadCard key={l.key} vendorId={vendor.id} info={l.info} last={l.last} status={l.status} />)
+          ) : (
+            <T color={colors.textMuted}>{t('لا توجد طلبات جديدة الآن.')}</T>
+          )}
         </View>
 
         <View style={styles.agreement}>

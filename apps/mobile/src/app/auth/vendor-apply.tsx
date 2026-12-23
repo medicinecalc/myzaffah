@@ -1,6 +1,6 @@
 import { getLang, t } from '../../lib/i18n';
 import * as ImagePicker from 'expo-image-picker';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { Image, View } from 'react-native';
 import { AuthShell } from '../../components/AuthShell';
@@ -10,6 +10,7 @@ import { CATEGORIES } from '../../data/categories';
 import { REGIONS, citiesIn } from '../../data/regions';
 import { MAX_PHOTOS, type LicenceKind } from '../../data/vendors';
 import { ar, toWesternDigits } from '../../lib/format';
+import { shrinkAll, shrinkPhoto } from '../../lib/shrink';
 import { useStore } from '../../state/AppStore';
 import { colors, radius, space } from '../../theme';
 
@@ -26,7 +27,8 @@ const GUIDELINES = [
 
 /** Vendor application: a licensed business only. An admin checks everything before the page goes live. */
 export default function VendorApply() {
-  const { application, submitVendorApplication, signInVendor } = useStore();
+  const { myApplicationId, applications, submitVendorApplication } = useStore();
+  const [sending, setSending] = useState(false);
   const [business, setBusiness] = useState('');
   const [owner, setOwner] = useState('');
   const [phone, setPhone] = useState('');
@@ -46,30 +48,20 @@ export default function VendorApply() {
   const [rules, setRules] = useState<boolean[]>(GUIDELINES.map(() => false));
   const [agree, setAgree] = useState(false);
 
-  if (application === 'submitted') {
-    return (
-      <Screen>
-        <Header title="" onBack={() => router.back()} />
-        <Empty icon="hourglass" title={t('استلمنا طلبكم')} body={t('يراجع فريقنا الترخيص وصور النشاط والأعمال خلال ٣ أيام عمل، وتصلكم رسالة عند تفعيل صفحتكم أو إن احتجنا معلومات إضافية.')} />
-        <Button
-          title={t('تجربة لوحة التحكم (نسخة تجريبية)')}
-          kind="outline"
-          onPress={() => {
-            signInVendor('flor-1', 'demo');
-            router.replace('/dashboard');
-          }}
-        />
-      </Screen>
-    );
+  if (myApplicationId && applications.some((a) => a.id === myApplicationId)) {
+    return <Redirect href="/auth/vendor-status" />;
   }
 
   const pickMany = async (set: (f: (p: string[]) => string[]) => void, max: number) => {
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, quality: 0.7 });
-    if (!res.canceled) set((p) => [...p, ...res.assets.map((a) => a.uri)].slice(0, max));
+    if (!res.canceled) {
+      const small = await shrinkAll(res.assets.map((a) => a.uri));
+      set((p) => [...p, ...small].slice(0, max));
+    }
   };
   const pickDoc = async () => {
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
-    if (!res.canceled && res.assets[0]) setLicenceDoc(res.assets[0].uri);
+    if (!res.canceled && res.assets[0]) setLicenceDoc(await shrinkPhoto(res.assets[0].uri));
   };
 
   const phoneOk = toWesternDigits(phone).replace(/\D/g, '').length >= 8;
@@ -84,7 +76,8 @@ export default function VendorApply() {
   if (!short.trim()) missing.push(t('الوصف القصير'));
   if (!rules.every(Boolean) || !agree) missing.push(t('الموافقة على الإرشادات'));
 
-  const submit = () =>
+  const submit = () => {
+    setSending(true);
     submitVendorApplication({
       business: business.trim(),
       ownerName: owner.trim(),
@@ -101,7 +94,11 @@ export default function VendorApply() {
       womenRun,
       short: short.trim(),
       website: website.trim(),
+      // Saved with the application so they become the first photos of the page once approved.
+      photos: workPhotos.slice(0, 12),
     });
+    router.replace('/auth/vendor-status');
+  };
 
   const thumbs = (list: string[]) => (
     <Row style={{ flexWrap: 'wrap' }}>
@@ -238,7 +235,7 @@ export default function VendorApply() {
       </Card>
 
       <View style={{ gap: space.sm }}>
-        <Button title={t('إرسال الطلب للمراجعة')} icon="send" kind="gold" disabled={missing.length > 0} onPress={submit} />
+        <Button title={t('إرسال الطلب للمراجعة')} icon="send" kind="gold" disabled={missing.length > 0} loading={sending} onPress={submit} />
         {missing.length ? (
           <T variant="caption" color={colors.textMuted} center>
             {t('ما زال ناقصًا: {0}', { 0: missing.join(getLang() === 'ar' ? '، ' : ', ') })}

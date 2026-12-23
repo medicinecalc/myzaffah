@@ -10,7 +10,6 @@ import { ArchFrame, Photo, Progress, Rating, Row, Screen, SearchBar, SectionHead
 import { CATEGORIES, categoryById } from '../../data/categories';
 import { CHECKLIST_TEMPLATE } from '../../data/planning';
 import { cityById, citiesIn, regionById } from '../../data/regions';
-import { VENDORS } from '../../data/vendors';
 import { ar, daysUntil, formatGregorian, formatHijri } from '../../lib/format';
 import { useStore } from '../../state/AppStore';
 import { DesktopHome } from '../../components/web/DesktopHome';
@@ -29,7 +28,7 @@ export default function Home() {
 }
 
 function PhoneHome() {
-  const { session, wedding, region, ratingFor, checklistDone, city } = useStore();
+  const { session, wedding, region, ratingFor, checklistDone, city, allVendors } = useStore();
   const [q, setQ] = useState('');
   const [quick, setQuick] = useState('florists');
   const reg = regionById(region);
@@ -44,10 +43,10 @@ function PhoneHome() {
   const topRated = useMemo(
     () =>
       // The city's own vendors first, then the best of the rest of the country.
-      VENDORS.filter((v) => cityById(v.cityId)!.region === city.region)
+      allVendors.filter((v) => cityById(v.cityId)!.region === city.region)
         .sort((a, b) => Number(b.cityId === city.id) - Number(a.cityId === city.id) || ratingFor(b.id).rating - ratingFor(a.id).rating)
         .slice(0, 6),
-    [city.id, ratingFor],
+    [city.id, ratingFor, allVendors],
   );
 
   const date = wedding?.date ? new Date(wedding.date) : null;
