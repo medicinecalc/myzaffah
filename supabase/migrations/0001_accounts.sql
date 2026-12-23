@@ -53,3 +53,11 @@ create policy "admins: owner removes" on public.admins for delete using (public.
 -- After signing in, the app asks the server whether this person is an admin.
 grant execute on function public.is_admin() to authenticated;
 grant execute on function public.is_owner() to authenticated;
+
+-- The project does not give new tables to the API automatically, so say exactly what the app may do.
+-- Row level security above still decides which rows each person reaches.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update on table public.profiles to authenticated;
+grant select, insert, delete on table public.admins to authenticated;
+revoke all on table public.profiles from anon;
+revoke all on table public.admins from anon;
