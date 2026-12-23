@@ -1,0 +1,41 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { Platform } from 'react-native';
+
+/**
+ * The myzaffah back end (a Supabase project).
+ * Both values are public by design: the publishable key only reaches what the database's
+ * row level security rules allow. Never put the secret key (sb_secret_…) in the app.
+ * While they are empty, the app keeps everything on the device as before.
+ */
+export const SUPABASE_URL = '';
+export const SUPABASE_PUBLISHABLE_KEY = '';
+
+export const backendEnabled = !!SUPABASE_URL && !!SUPABASE_PUBLISHABLE_KEY;
+
+export const supabase: SupabaseClient | null = backendEnabled
+  ? createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: {
+        storage: AsyncStorage,
+        autoRefreshToken: true,
+        persistSession: true,
+        detectSessionInUrl: Platform.OS === 'web',
+      },
+    })
+  : null;
+
+export type BackendStatus = { state: 'off' } | { state: 'ok'; host: string; ms: number } | { state: 'error'; host: string; message: string };
+
+/** Asks the server for its public sign-in settings: a cheap way to show the app can reach it. */
+export async function checkBackend(): Promise<BackendStatus> {
+  if (!backendEnabled) return { state: 'off' };
+  const host = SUPABASE_URL.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  const started = Date.now();
+  try {
+    const res = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/auth/v1/settings`, { headers: { apikey: SUPABASE_PUBLISHABLE_KEY } });
+    if (!res.ok) return { state: 'error', host, message: `HTTP ${res.status}` };
+    return { state: 'ok', host, ms: Date.now() - started };
+  } catch (e) {
+    return { state: 'error', host, message: e instanceof Error ? e.message : String(e) };
+  }
+}

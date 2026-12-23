@@ -1009,6 +1009,14 @@ export const EN: Record<string, string> = {
   "جديد على myzaffah": "New on myzaffah",
   "الرد على الرسائل": "Replies to messages",
   "خلال ٤٨ ساعة": "Within 48 hours",
+  "حالة الخادم": "Server status",
+  "هل يستطيع التطبيق الوصول إلى خادم myzaffah؟": "Can the app reach the myzaffah server?",
+  "جارٍ الفحص…": "Checking…",
+  "متصل بالخادم": "Connected to the server",
+  "لم يُربط الخادم بعد": "No server connected yet",
+  "تعذر الوصول إلى الخادم": "Can't reach the server",
+  "كل البيانات محفوظة في هذا المتصفح حتى يُربط الخادم.": "Everything is saved in this browser until the server is connected.",
+  "إعادة الفحص": "Check again",
 };
 
 export const FR: Record<string, string> = {
@@ -2019,4 +2027,12 @@ export const FR: Record<string, string> = {
   "جديد على myzaffah": "Nouveau sur myzaffah",
   "الرد على الرسائل": "Réponse aux messages",
   "خلال ٤٨ ساعة": "Sous 48 heures",
+  "حالة الخادم": "État du serveur",
+  "هل يستطيع التطبيق الوصول إلى خادم myzaffah؟": "L'application peut-elle joindre le serveur myzaffah ?",
+  "جارٍ الفحص…": "Vérification…",
+  "متصل بالخادم": "Connecté au serveur",
+  "لم يُربط الخادم بعد": "Aucun serveur connecté pour l'instant",
+  "تعذر الوصول إلى الخادم": "Impossible de joindre le serveur",
+  "كل البيانات محفوظة في هذا المتصفح حتى يُربط الخادم.": "Tout est enregistré dans ce navigateur jusqu'à la connexion du serveur.",
+  "إعادة الفحص": "Vérifier à nouveau",
 };
